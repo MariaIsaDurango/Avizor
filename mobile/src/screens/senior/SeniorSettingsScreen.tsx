@@ -168,47 +168,28 @@ export default function SeniorSettingsScreen({ navigation }: Props) {
           <View style={styles.row}>
             <View style={styles.rowLeft}>
               <View style={[styles.dot, { backgroundColor: dotColor(notifEnabled), opacity: dotOpacity(notifEnabled) }]} />
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={[styles.rowLabel, largeText && styles.rowLabelLarge]}>Alertas de notificaciones</Text>
                 <Text style={styles.rowSub}>
                   {notifEnabled === null ? 'Comprobando…' : notifEnabled ? 'Activo' : 'Inactivo'}
                 </Text>
               </View>
             </View>
-            {notifEnabled === false && (
-              <Pressable
-                style={styles.activateBtn}
-                onPress={() => Alert.alert(
-                  'Activar alertas',
-                  'Se abrirán los ajustes del sistema. Busca "Avizor" en la lista y actívalo.',
-                  [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Ir a ajustes', onPress: () => AvizorNotification?.openSettings() },
-                  ],
-                )}
-                accessibilityRole="button"
-                accessibilityLabel="Activar acceso a notificaciones"
-              >
-                <Text style={styles.activateBtnText}>Activar</Text>
-              </Pressable>
-            )}
-            {notifEnabled === true && (
-              <Pressable
-                style={styles.deactivateBtn}
-                onPress={() => Alert.alert(
-                  'Desactivar alertas',
-                  'Se abrirán los ajustes del sistema. Busca "Avizor" en la lista y desactívalo.',
-                  [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Ir a ajustes', onPress: () => AvizorNotification?.openSettings() },
-                  ],
-                )}
-                accessibilityRole="button"
-                accessibilityLabel="Desactivar acceso a notificaciones"
-              >
-                <Text style={styles.deactivateBtnText}>Desactivar</Text>
-              </Pressable>
-            )}
+            <Switch
+              value={notifEnabled ?? false}
+              onValueChange={() => Alert.alert(
+                notifEnabled ? 'Desactivar alertas' : 'Activar alertas',
+                'Se abrirán los ajustes del sistema. Busca "Avizor" en la lista y cámbialo.',
+                [
+                  { text: 'Cancelar', style: 'cancel' },
+                  { text: 'Ir a ajustes', onPress: () => AvizorNotification?.openSettings() },
+                ],
+              )}
+              trackColor={{ false: '#d4d4d8', true: colors.primary }}
+              thumbColor={colors.white}
+              disabled={notifEnabled === null}
+              accessibilityLabel="Activar o desactivar alertas de notificaciones"
+            />
           </View>
 
           <View style={styles.divider} />
@@ -216,47 +197,28 @@ export default function SeniorSettingsScreen({ navigation }: Props) {
           <View style={styles.row}>
             <View style={styles.rowLeft}>
               <View style={[styles.dot, { backgroundColor: dotColor(a11yEnabled), opacity: dotOpacity(a11yEnabled) }]} />
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={[styles.rowLabel, largeText && styles.rowLabelLarge]}>Análisis de emails</Text>
                 <Text style={styles.rowSub}>
                   {a11yEnabled === null ? 'Comprobando…' : a11yEnabled ? 'Activo' : 'Inactivo'}
                 </Text>
               </View>
             </View>
-            {a11yEnabled === false && (
-              <Pressable
-                style={styles.activateBtn}
-                onPress={() => Alert.alert(
-                  'Activar análisis de emails',
-                  'Se abrirán los ajustes de accesibilidad. Busca "Avizor" y actívalo para que pueda revisar tus emails automáticamente.',
-                  [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Ir a ajustes', onPress: () => AvizorAccessibility?.openSettings() },
-                  ],
-                )}
-                accessibilityRole="button"
-                accessibilityLabel="Activar análisis automático de emails"
-              >
-                <Text style={styles.activateBtnText}>Activar</Text>
-              </Pressable>
-            )}
-            {a11yEnabled === true && (
-              <Pressable
-                style={styles.deactivateBtn}
-                onPress={() => Alert.alert(
-                  'Desactivar análisis de emails',
-                  'Se abrirán los ajustes de accesibilidad. Busca "Avizor" y desactívalo.',
-                  [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Ir a ajustes', onPress: () => AvizorAccessibility?.openSettings() },
-                  ],
-                )}
-                accessibilityRole="button"
-                accessibilityLabel="Desactivar análisis automático de emails"
-              >
-                <Text style={styles.deactivateBtnText}>Desactivar</Text>
-              </Pressable>
-            )}
+            <Switch
+              value={a11yEnabled ?? false}
+              onValueChange={() => Alert.alert(
+                a11yEnabled ? 'Desactivar análisis de emails' : 'Activar análisis de emails',
+                'Se abrirán los ajustes de accesibilidad. Busca "Avizor" y cámbialo.',
+                [
+                  { text: 'Cancelar', style: 'cancel' },
+                  { text: 'Ir a ajustes', onPress: () => AvizorAccessibility?.openSettings() },
+                ],
+              )}
+              trackColor={{ false: '#d4d4d8', true: colors.primary }}
+              thumbColor={colors.white}
+              disabled={a11yEnabled === null}
+              accessibilityLabel="Activar o desactivar análisis automático de emails"
+            />
           </View>
         </View>
       )}
@@ -453,23 +415,6 @@ const styles = StyleSheet.create({
   rowLabelLarge: { fontSize: 20 },
   rowSub: { fontSize: 13, color: colors.primary, opacity: 0.55, marginTop: 1 },
   divider: { height: 1, backgroundColor: colors.primary, opacity: 0.08, marginVertical: 2 },
-  activateBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    marginLeft: 8,
-  },
-  activateBtnText: { color: colors.white, fontSize: 13, fontWeight: fontWeight.bold },
-  deactivateBtn: {
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    borderRadius: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    marginLeft: 8,
-  },
-  deactivateBtnText: { color: colors.primary, fontSize: 13, fontWeight: fontWeight.bold },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
