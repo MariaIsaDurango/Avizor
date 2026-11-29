@@ -406,6 +406,11 @@
 
 @media (max-width: 540px) { .quicklinks { grid-template-columns: 1fr; } }
 
+@media (max-width: 480px) {
+  .manual-card { flex-wrap: wrap; }
+  .manual-card a { width: 100%; justify-content: center; }
+}
+
 .quicklink-card {
   display: flex;
   align-items: center;
@@ -630,7 +635,7 @@
 </div>
 
 <!-- ── Manual de usuario ───────────────────────────────────── -->
-<div class="card reveal" style="display:flex;align-items:center;gap:1.25rem;margin-bottom:3rem;">
+<div class="card reveal manual-card" style="display:flex;align-items:center;gap:1.25rem;margin-bottom:3rem;">
   <div class="quicklink-card__icon" style="flex-shrink:0;">
     <i data-lucide="book-open" aria-hidden="true"></i>
   </div>
