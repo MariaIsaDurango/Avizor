@@ -19,7 +19,8 @@ def test_selector_references(references):
         def create(self, **kwargs):
             assert kwargs["response_format"] == {"type": "json_object"}
             assert kwargs["temperature"] == 0
-            assert kwargs["max_completion_tokens"] == 256
+            assert kwargs["max_completion_tokens"] == 512
+            assert kwargs["reasoning_effort"] == "low"
             assert kwargs["timeout"] == 1
 
             messages = kwargs["messages"]

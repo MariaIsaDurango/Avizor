@@ -40,7 +40,25 @@ SYSTEM = (
 )
 
 DEFAULT_MODEL = "openai/gpt-oss-20b"
+# ES: Tope de tokens de la respuesta. Los modelos de razonamiento (gpt-oss) gastan
+#     tokens pensando antes del JSON: con 256 Groq devolvía una respuesta vacía
+#     (json_validate_failed). Con razonamiento "low" usan ~80; 512 deja margen.
+# EN: Response token cap. Reasoning models (gpt-oss) spend tokens thinking before
+#     the JSON: with 256 Groq returned an empty answer (json_validate_failed).
+#     With "low" reasoning they use ~80; 512 leaves headroom.
+MAX_COMPLETION_TOKENS = 512
+REASONING_PREFIXES = ("openai/gpt-oss",)
 logger = logging.getLogger(__name__)
+
+
+def _reasoning(model: str) -> dict:
+    """ES: Razonamiento corto solo en modelos que lo admiten; en otros, Groq
+    rechazaría el parámetro. EN: Short reasoning only for models that accept it;
+    Groq would reject the parameter for other models.
+    """
+    if model.startswith(REASONING_PREFIXES):
+        return {"reasoning_effort": "low"}
+    return {}
 
 
 def _completion(*, client, model: str, payload: dict, system: str, timeout: float,
@@ -69,6 +87,7 @@ def _completion(*, client, model: str, payload: dict, system: str, timeout: floa
         temperature=0,
         max_completion_tokens=max_tokens,
         timeout=timeout,
+        **_reasoning(model),
     )
     if not result.choices or result.choices[0].finish_reason != "stop":
         raise ValueError("Incomplete Groq response")
@@ -92,7 +111,7 @@ class GroqSelector:
             payload=payload,
             system=SYSTEM,
             timeout=timeout,
-            max_tokens=256,
+            max_tokens=MAX_COMPLETION_TOKENS,
         )
         # Some Groq models use the synonym "template" despite a JSON-only prompt.
         # Translate ONLY this exact known shape; preserve strict validation below.
