@@ -22,6 +22,7 @@ from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
 
+from app.schemas.accessibility import AccessibilityProfile
 from app.schemas.common import ContractModel
 from app.schemas.enums import UserRole
 
@@ -56,6 +57,9 @@ class RegisterRequest(GuardianRegister):
 
     role: Literal[UserRole.GUARDIAN, UserRole.SENIOR_SOLO] = UserRole.GUARDIAN
     device: SoloDevice | None = None
+    # ES: Solo senior_solo: se guarda en el servidor para recuperarlo al iniciar sesión.
+    # EN: senior_solo only: stored on the server so it survives a new login.
+    accessibility_profile: AccessibilityProfile | None = None
 
     @model_validator(mode="after")
     def device_matches_role(self) -> "RegisterRequest":
@@ -63,6 +67,8 @@ class RegisterRequest(GuardianRegister):
             raise ValueError("senior_solo necesita device (platform y app_version).")
         if self.role == UserRole.GUARDIAN and self.device is not None:
             raise ValueError("device solo se usa con role senior_solo.")
+        if self.role == UserRole.GUARDIAN and self.accessibility_profile is not None:
+            raise ValueError("accessibility_profile solo se usa con role senior_solo.")
         return self
 
 

@@ -68,6 +68,11 @@ def register(
         display_name=body.display_name,
         email=body.email,
         password_hash=hash_password(body.password),
+        accessibility_profile=(
+            body.accessibility_profile.model_dump()
+            if body.accessibility_profile
+            else None
+        ),
     )
     db.add(user)
     try:

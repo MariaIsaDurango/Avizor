@@ -4,7 +4,8 @@ Senior data endpoints (Contract v1.0.0 — MINOR).
 GET    /api/v1/senior                (guardian) → SeniorRead | 404
 PATCH  /api/v1/senior/accessibility  (guardian) → AccessibilityProfile | 404
 DELETE /api/v1/senior                (guardian) → 204 | 404
-GET    /api/v1/senior/me             (senior)   → SeniorProfileRead | 404
+GET    /api/v1/senior/me             (senior, senior_solo) → SeniorProfileRead | 404
+PATCH  /api/v1/senior/me/accessibility (senior_solo) → AccessibilityProfile | 404
 POST   /api/v1/senior/logout         (senior)   → 200
 """
 
@@ -15,7 +16,13 @@ from fastapi import APIRouter, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import DbSession, GuardianToken, SeniorToken
+from app.api.deps import (
+    DbSession,
+    DeviceToken,
+    GuardianToken,
+    SeniorSoloToken,
+    SeniorToken,
+)
 from app.core.errors import ApiError
 from app.models.user import Device, Pairing, User
 from app.schemas.accessibility import AccessibilityProfile
@@ -49,6 +56,17 @@ def _active_pairing(
     if lock:
         query = query.with_for_update()
     return db.scalar(query)
+
+
+def _device_owner(db: Session, device_id: uuid.UUID) -> User | None:
+    """ES: Usuario activo dueño del dispositivo del token.
+    EN: Active user who owns the token's device.
+    """
+    return db.scalar(
+        select(User)
+        .join(Device, Device.user_id == User.id)
+        .where(Device.id == device_id, User.deleted_at.is_(None))
+    )
 
 
 @router.get("/senior")
@@ -93,17 +111,15 @@ def get_senior(db: DbSession, token: GuardianToken) -> SeniorRead:
 
 
 @router.get("/senior/me")
-def get_my_profile(db: DbSession, token: SeniorToken) -> SeniorProfileRead:
+def get_my_profile(db: DbSession, token: DeviceToken) -> SeniorProfileRead:
     """ES: La app del Sénior recupera su perfil (p. ej. al reiniciar sesión).
-    El token del Sénior identifica al dispositivo (sub = device.id).
+    El token identifica al dispositivo (sub = device.id). También vale para
+    senior_solo, que no tiene Tutor: guardian_phone sale null.
     EN: The senior app fetches its own profile (e.g. after restarting).
-    The senior token identifies the device (sub = device.id).
+    The token identifies the device (sub = device.id). Also valid for
+    senior_solo, who has no guardian: guardian_phone is null.
     """
-    senior = db.scalar(
-        select(User)
-        .join(Device, Device.user_id == User.id)
-        .where(Device.id == token.sub, User.deleted_at.is_(None))
-    )
+    senior = _device_owner(db, token.sub)
     if senior is None:
         raise ApiError(404, ErrorCode.NOT_FOUND, "Dispositivo no encontrado.")
     row = db.execute(
@@ -120,6 +136,23 @@ def get_my_profile(db: DbSession, token: SeniorToken) -> SeniorProfileRead:
         accessibility_profile=senior.accessibility_profile,
         guardian_phone=guardian_phone,
     )
+
+
+@router.patch("/senior/me/accessibility")
+def update_my_accessibility(
+    body: AccessibilityProfile, db: DbSession, token: SeniorSoloToken
+) -> AccessibilityProfile:
+    """ES: El Sénior sin Tutor cambia su propio perfil de accesibilidad.
+    El Sénior vinculado no puede (403): su perfil lo decide el Tutor.
+    EN: The senior without a guardian changes their own accessibility profile.
+    The paired senior cannot (403): the guardian decides their profile.
+    """
+    senior = _device_owner(db, token.sub)
+    if senior is None:
+        raise ApiError(404, ErrorCode.NOT_FOUND, "Dispositivo no encontrado.")
+    senior.accessibility_profile = body.model_dump()
+    db.commit()
+    return body
 
 
 @router.patch("/senior/accessibility")
