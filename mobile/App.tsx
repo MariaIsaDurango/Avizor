@@ -118,6 +118,17 @@ export default function App() {
           });
 
           if (verdict.risk_level === 'red' && verdict.block_template) {
+            const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
+            const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
+            const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: '¡Alerta! Email peligroso',
+                body: advice,
+                data: { verdict: verdict.risk_level },
+              },
+              trigger: null,
+            });
             if (navigationRef.isReady()) {
               navigationRef.navigate('SeniorBlock', { template: verdict.block_template });
             }
@@ -164,6 +175,17 @@ export default function App() {
           });
 
           if (verdict.risk_level === 'red' && verdict.block_template) {
+            const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
+            const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
+            const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: isMissedCall ? '¡Alerta! Llamada peligrosa' : '¡Alerta! SMS peligroso',
+                body: advice,
+                data: { verdict: verdict.risk_level },
+              },
+              trigger: null,
+            });
             if (navigationRef.isReady()) {
               navigationRef.navigate('SeniorBlock', {
                 template: verdict.block_template,
