@@ -4,8 +4,8 @@
 
 <h1>Avizor</h1>
 
-<p>Aplicación Android que protege a personas mayores frente a estafas digitales.<br/>
-El mayor comparte un mensaje, enlace, llamada o archivo; Avizor responde con un semáforo<br/>
+<p>Aplicación Android que protege a personas vulnerables frente a estafas digitales.<br/>
+El Sénior comparte un mensaje, enlace, llamada o archivo; Avizor responde con un semáforo<br/>
 <strong>verde · ámbar · rojo</strong> y consejos concretos sobre qué hacer.</p>
 
 <a href="https://avizor-production.up.railway.app">
@@ -44,15 +44,15 @@ El mayor comparte un mensaje, enlace, llamada o archivo; Avizor responde con un 
 
 ## ¿Qué es Avizor?
 
-Las personas mayores reciben cada día mensajes de texto, correos, llamadas y notificaciones que pueden ser intentos de estafa. Detectarlos requiere experiencia digital que muchos no tienen, y los estafadores lo saben: el 70 % de las víctimas de phishing y vishing en España tienen más de 60 años.
+Muchas personas vulnerables reciben cada día mensajes de texto, correos, llamadas y notificaciones que pueden ser intentos de estafa. Detectarlos requiere experiencia digital que muchos no tienen, y los estafadores lo saben: el 70 % de las víctimas de phishing y vishing en España tienen más de 60 años.
 
-Avizor actúa como un guardián silencioso en el teléfono del mayor. Intercepta automáticamente las notificaciones sospechosas, o el propio mayor puede reenviar cualquier mensaje dudoso directamente desde WhatsApp, SMS u otras apps. En segundos, Avizor analiza el contenido y responde con un resultado claro:
+Avizor actúa como un guardián silencioso en el teléfono del Sénior. Intercepta automáticamente las notificaciones sospechosas, o el propio Sénior puede reenviar cualquier mensaje dudoso directamente desde WhatsApp, SMS u otras apps. En segundos, Avizor analiza el contenido y responde con un resultado claro:
 
 - 🟢 **Verde: seguro.** La app no hace nada más.
 - 🟡 **Ámbar: sospechoso.** Se bloquea en silencio. El familiar no recibe notificación.
 - 🔴 **Rojo: peligroso.** Pantalla de bloqueo con instrucciones concretas: qué hacer, a quién llamar, cómo denunciarlo.
 
-El sistema está diseñado para que el mayor no necesite entender cómo funciona la tecnología. No hay puntuaciones, no hay tecnicismos, no hay decisiones que tomar. Si algo es peligroso, la app lo para y explica qué hacer en lenguaje sencillo.
+El sistema está diseñado para que el Sénior no necesite entender cómo funciona la tecnología. No hay puntuaciones, no hay tecnicismos, no hay decisiones que tomar. Si algo es peligroso, la app lo para y explica qué hacer en lenguaje sencillo.
 
 ---
 
@@ -96,15 +96,15 @@ La IA nunca escribe texto libre al sénior. Selecciona una plantilla revisada (`
 
 ## Modos de uso
 
-Avizor tiene tres perfiles distintos según la situación del mayor:
+Avizor tiene tres perfiles distintos según el perfil del usuario:
 
 | Perfil | Quién es | Qué puede hacer |
 |---|---|---|
-| **Sénior vinculado** | Mayor con un familiar que lo supervisa | Recibe protección automática; su familiar configura todo |
-| **Sénior autónomo** | Mayor sin tutor disponible | Se registra solo; ve su propio historial; gestiona su cuenta |
-| **Tutor** | Familiar o cuidador | Recibe alertas push; revisa el historial; aprueba o rechaza desbloqueos |
+| **Sénior vinculado** | Persona que quiere protección y tiene un familiar o cuidador | Recibe protección automática; su Guardian configura todo |
+| **Sénior autónomo** | Persona que quiere protección sin vincular a un familiar | Se registra solo; ve su propio historial; gestiona su cuenta |
+| **Tutor (Guardian)** | Familiar o cuidador | Recibe alertas push; revisa el historial; aprueba o rechaza desbloqueos |
 
-**Vinculación tutor ↔ sénior:** el tutor genera un código de 6 dígitos desde su app. El sénior lo introduce en la suya. Listo: el tutor ya recibe las alertas y puede configurar el perfil de accesibilidad del mayor (tamaño de letra, daltonismo, hipoacusia) sin que el sénior tenga que tocar nada.
+**Vinculación Guardian ↔ Sénior:** el Guardian genera un código de 6 dígitos desde su app. El Sénior lo introduce en la suya. Listo: el Guardian ya recibe las alertas y puede configurar el perfil de accesibilidad del Sénior (tamaño de letra, daltonismo, hipoacusia) sin que el Sénior tenga que tocar nada.
 
 ---
 
@@ -175,11 +175,11 @@ Pendiente de testing con NVDA (lector de pantalla Windows). Checklist completo e
 
 Las más importantes del proyecto: qué decidimos, por qué y qué cambió en la app.
 
-**El LLM nunca escribe texto libre al sénior.** Cuando algo es peligroso, la app muestra una plantilla predefinida y revisada (`DANGEROUS_LINK`, `FAKE_DO_NOT_TOUCH`, `SUSPICIOUS_CALL`, `ASKS_BANK_DETAILS`, `LOOKS_SAFE`, `UNSURE_CALL_FAMILY`). La IA solo elige cuál mostrar. Un modelo de lenguaje puede alucinar o generar texto confuso; para una persona mayor en situación de alarma, eso es inaceptable.
+**El LLM nunca escribe texto libre al sénior.** Cuando algo es peligroso, la app muestra una plantilla predefinida y revisada (`DANGEROUS_LINK`, `FAKE_DO_NOT_TOUCH`, `SUSPICIOUS_CALL`, `ASKS_BANK_DETAILS`, `LOOKS_SAFE`, `UNSURE_CALL_FAMILY`). La IA solo elige cuál mostrar. Un modelo de lenguaje puede alucinar o generar texto confuso; para una persona en situación de alarma, eso es inaceptable.
 
 **Solo Android para el sénior automático.** iOS no permite a apps de terceros leer notificaciones de otras apps ni interceptar llamadas. Es una restricción del sistema operativo de Apple, no algo que podamos resolver con código. Los tutores pueden usar cualquier plataforma.
 
-**Sénior autónomo (`senior_solo`).** No todo el mundo tiene un familiar con tiempo y conocimientos para hacer de tutor. Este rol permite que el mayor se registre solo, vea su historial y gestione su cuenta. No puede desbloquear contenido bloqueado en el MVP: si un estafador le llama y le presiona para que lo haga, la app no se lo permite.
+**Sénior autónomo (`senior_solo`).** No todo el mundo tiene un familiar con tiempo y conocimientos para hacer de tutor. Este rol permite que el Sénior se registre solo, vea su historial y gestione su cuenta. No puede desbloquear contenido bloqueado en el MVP: si un estafador le llama y le presiona para que lo haga, la app no se lo permite.
 
 **React Native con Expo en lugar de Flutter.** El equipo domina TypeScript y el panel web ya estaba en ese lenguaje. Flutter requeriría aprender Dart desde cero. La consecuencia: la carpeta `android/` está commiteada en el repositorio y cualquier cambio nativo hay que hacerlo directamente en `AndroidManifest.xml` y en los ficheros Kotlin.
 
