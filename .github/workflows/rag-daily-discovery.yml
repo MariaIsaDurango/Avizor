@@ -64,6 +64,12 @@ jobs:
             --output .cache/rag-discovery-new \
             --previous-dir .cache/rag-discovery \
             --limit 20 --max-pages 20
+      - name: Prepare human-review queue (never auto-approve)
+        if: steps.clock.outputs.active == 'true'
+        run: |
+          python -m rag.scripts.discovery_review \
+            --report .cache/rag-discovery-new/report.json \
+            --output .cache/rag-discovery-new/review-queue.json
       - name: Preserve only validated nonempty snapshots
         if: steps.clock.outputs.active == 'true'
         run: |
@@ -80,7 +86,9 @@ jobs:
         if: steps.clock.outputs.active == 'true'
         with:
           name: rag-discovery-report-${{ github.run_id }}
-          path: .cache/rag-discovery-new/report.json
+          path: |
+            .cache/rag-discovery-new/report.json
+            .cache/rag-discovery-new/review-queue.json
           if-no-files-found: error
           retention-days: 14
       - name: Fail clearly when discovery needs attention
