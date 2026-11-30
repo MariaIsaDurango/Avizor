@@ -211,11 +211,16 @@ def decide(
         domain_reports=domain_reports,
     )
     # ES: En un reenvío manual el Sénior espera una respuesta: siempre plantilla.
-    #     Sin señales de riesgo no decimos "es seguro", sino "consulta a tu familiar".
+    #     Verde muestra "parece seguro"; el resto sin plantilla, "consulta a tu familiar".
     # EN: In a manual forward the senior expects an answer: always a template.
-    #     With no risk signals we do not say "safe", but "ask your family".
+    #     Green shows "looks safe"; anything else without a template, "ask your family".
     if origin == Origin.MANUAL and decision.block_template is None:
-        return replace(decision, block_template=BlockTemplate.UNSURE_CALL_FAMILY)
+        template = (
+            BlockTemplate.LOOKS_SAFE
+            if decision.risk_level == RiskLevel.GREEN
+            else BlockTemplate.UNSURE_CALL_FAMILY
+        )
+        return replace(decision, block_template=template)
     return decision
 
 

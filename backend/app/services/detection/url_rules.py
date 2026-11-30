@@ -26,6 +26,24 @@ SUSPICIOUS_TLDS = {
     "support",
     "monster",
 }
+# ES: Palabras de cebo en dominio o ruta. Solas no bastan para ámbar (0.3 < 0.4).
+# EN: Lure words in domain or path. Alone they are not enough for amber (0.3 < 0.4).
+LURE_WORDS = (
+    "pago",
+    "paquete",
+    "entrega",
+    "envio",
+    "verifica",
+    "acceso",
+    "login",
+    "cuenta",
+    "factura",
+    "multa",
+    "devolucion",
+    "reembolso",
+    "premio",
+    "desbloque",
+)
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "ow.ly", "t.ly"}
 
 # ES: Marca → dominios oficiales. Ampliable. EN: Brand → official domains.
@@ -75,6 +93,12 @@ def analyze_url(url: str) -> UrlFinding:
     if host.rsplit(".", 1)[-1] in SUSPICIOUS_TLDS:
         score += 0.3
         reasons.append("Usa una terminación de dominio muy usada en estafas.")
+    target = (host + parts.path).lower()
+    if any(word in target for word in LURE_WORDS):
+        score += 0.3
+        reasons.append(
+            "El enlace usa palabras típicas de estafa (pago, paquete, cuenta...)."
+        )
     if host.startswith("xn--") or ".xn--" in host:
         score += 0.4
         reasons.append("El dominio usa letras que imitan a otras.")
