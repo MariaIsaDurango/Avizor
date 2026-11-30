@@ -19,7 +19,7 @@ from sqlalchemy import (
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -66,6 +66,11 @@ class Analysis(Base):
     # ES: false = reenvío manual pendiente del agente (migración 0003).
     # EN: false = manual forward waiting for the agent (migration 0003).
     final: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    # ES: Avisos oficiales que encontró el agente RAG (solo fuente y URL oficial,
+    #     sin texto). El Sénior los ve como "Confirmado por fuentes oficiales".
+    # EN: Official notices found by the RAG agent (source and official URL only,
+    #     no text). The senior sees them as "Confirmed by official sources".
+    official_evidence: Mapped[list] = mapped_column(JSONB, server_default=text("'[]'"))
     created_at: Mapped[datetime] = created_at()
 
 

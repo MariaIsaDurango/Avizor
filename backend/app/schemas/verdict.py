@@ -3,14 +3,19 @@ Analysis response schemas (backend → Senior).
 
 ES: El Verdict NO lleva texto libre: la app solo muestra la block_template.
     La salida del LLM se valida contra este schema; si falla, se usa la vía rápida.
+    `evidence` solo trae avisos oficiales (fuente y URL de dominios oficiales),
+    nunca texto del mensaje ni del modelo.
 EN: The Verdict has NO free text: the app only shows the block_template.
     LLM output is validated against this schema; if it fails, the fast path wins.
+    `evidence` only carries official notices (source and official-domain URL),
+    never message or model text.
 """
 
 from uuid import UUID
 
 from pydantic import AwareDatetime, Field, model_validator
 
+from app.schemas.alert import OfficialNoticeEvidence
 from app.schemas.common import ContractModel
 from app.schemas.enums import (
     Action,
@@ -40,6 +45,9 @@ class Verdict(ContractModel):
     final: bool
     retry_after_ms: int | None = Field(default=None, ge=0)
     issued_at: AwareDatetime
+    # ES: Solo con phase=agent; en la vía rápida va vacío. EN: Only with
+    #     phase=agent; empty on the fast path.
+    evidence: list[OfficialNoticeEvidence] = Field(default_factory=list, max_length=4)
 
     @model_validator(mode="after")
     def check_consistency(self) -> "Verdict":

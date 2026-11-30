@@ -265,6 +265,14 @@ def _complete(
     analysis.phase = phase
     analysis.model_version = model_version
     analysis.final = True
+    # ES: Solo fuente y URL de los avisos oficiales (el agente ya validó que la
+    #     URL es de un dominio oficial). EN: Only source and URL of official
+    #     notices (the agent already checked the URL is an official domain).
+    analysis.official_evidence = [
+        {"type": "official_notice", "source": item["source"], "url": item["url"]}
+        for item in evidence
+        if item.get("type") == "official_notice"
+    ][:4]
     analysis.latency_ms = max(
         0, round((now - analysis.created_at).total_seconds() * 1000)
     )
@@ -483,5 +491,6 @@ def get_verdict(
         final=True,
         retry_after_ms=None,
         issued_at=datetime.now(UTC),
+        evidence=analysis.official_evidence or [],
     )
     return VerdictResult(verdict, alert_ids)
