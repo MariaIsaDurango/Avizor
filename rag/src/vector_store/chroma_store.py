@@ -38,6 +38,33 @@ class ChromaStore:
                 "Collection configuration differs; use a separate path or reindex"
             )
 
+    def is_unchanged(self, notice, chunks):
+        """Skip embeddings only for a complete, exactly matching persisted snapshot.
+
+        The collection embedding revision is validated at initialization.
+        A matching content_hash by itself is insufficient: check stable IDs,
+        content, and every metadata field so missing chunks are repaired.
+        """
+        if notice.synthetic != self.synthetic or not chunks:
+            return False
+        current = self.collection.get(
+            where={"url": notice.url}, include=["documents", "metadatas"]
+        )
+        expected_ids = [notice.chunk_id(i) for i in range(len(chunks))]
+        if len(current["ids"]) != len(expected_ids):
+            return False
+        rows = {
+            key: (document, meta)
+            for key, document, meta in zip(
+                current["ids"], current["documents"], current["metadatas"], strict=True
+            )
+        }
+        expected_meta = notice.metadata()
+        return all(
+            key in rows and rows[key][0] == chunk.text and rows[key][1] == expected_meta
+            for key, chunk in zip(expected_ids, chunks, strict=True)
+        )
+
     def replace(self, notice, chunks, vectors):
         """Upsert stable IDs, remove obsolete IDs; exact body dedup across sources."""
         if notice.synthetic != self.synthetic:

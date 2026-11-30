@@ -44,6 +44,7 @@ class MemoryCollection:
         return {
             "ids": list(matches),
             "metadatas": [r["metadata"] for r in matches.values()],
+            "documents": [r["document"] for r in matches.values()],
         }
 
     def upsert(self, *, ids, documents, embeddings, metadatas):
@@ -189,7 +190,8 @@ def test_pipeline_idempotent_update_and_stale_chunks():
     original = notice(long_text(1200))
     first = ingest([original], chunker, FakeEmbedder(), store)
     second = ingest([original], chunker, FakeEmbedder(), store)
-    assert first["inserted"] == second["updated"] == 1
+    assert first["inserted"] == second["unchanged"] == 1
+    assert second["chunks_written"] == 0
     assert first["stored_chunks"] == second["stored_chunks"] == 3
     updated = ingest([notice("texto nuevo")], chunker, FakeEmbedder(), store)
     assert updated["stored_chunks"] == 1
