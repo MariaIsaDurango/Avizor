@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as Speech from 'expo-speech';
-import { View, Text, Pressable, StyleSheet, Linking, Animated, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Linking, Animated, ActivityIndicator, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
@@ -203,7 +203,11 @@ export default function SeniorBlockScreen({ navigation, route }: Props) {
 
   return (
     <Screen style={{ backgroundColor: background }}>
-      <View style={styles.content}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
           <MaterialIcons
             name={config.icon}
@@ -253,7 +257,7 @@ export default function SeniorBlockScreen({ navigation, route }: Props) {
             </View>
           </View>
         )}
-      </View>
+      </ScrollView>
 
       <View style={styles.footer}>
         {guardianPhone !== null && (
@@ -308,7 +312,7 @@ export default function SeniorBlockScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   content: {
-    flexShrink: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 24,

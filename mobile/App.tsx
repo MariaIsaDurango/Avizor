@@ -117,22 +117,22 @@ export default function App() {
             origin: 'automatic',
           });
 
-          if (verdict.risk_level === 'red' && verdict.block_template) {
-            if (navigationRef.isReady()) {
-              navigationRef.navigate('SeniorBlock', { template: verdict.block_template });
-            }
-          } else if (verdict.risk_level === 'amber') {
+          if ((verdict.risk_level === 'red' || verdict.risk_level === 'amber') && verdict.block_template) {
+            const isRed = verdict.risk_level === 'red';
             const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
             const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
             const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
             await Notifications.scheduleNotificationAsync({
               content: {
-                title: 'Revisa este email',
+                title: isRed ? '¡Alerta! Email peligroso' : 'Revisa este email',
                 body: advice,
                 data: { verdict: verdict.risk_level },
               },
               trigger: null,
             });
+            if (navigationRef.isReady()) {
+              navigationRef.navigate('SeniorBlock', { template: verdict.block_template });
+            }
           }
         } catch {
           // silent — no interrumpir al sénior si el análisis falla
@@ -163,25 +163,27 @@ export default function App() {
             origin: 'automatic',
           });
 
-          if (verdict.risk_level === 'red' && verdict.block_template) {
+          if ((verdict.risk_level === 'red' || verdict.risk_level === 'amber') && verdict.block_template) {
+            const isRed = verdict.risk_level === 'red';
+            const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
+            const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
+            const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: isRed
+                  ? (isMissedCall ? '¡Alerta! Llamada peligrosa' : '¡Alerta! SMS peligroso')
+                  : (isMissedCall ? 'Llamada perdida sospechosa' : 'SMS sospechoso'),
+                body: advice,
+                data: { verdict: verdict.risk_level },
+              },
+              trigger: null,
+            });
             if (navigationRef.isReady()) {
               navigationRef.navigate('SeniorBlock', {
                 template: verdict.block_template,
                 ...(isMissedCall ? { phoneNumber: content } : {}),
               });
             }
-          } else if (verdict.risk_level === 'amber') {
-            const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
-            const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
-            const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
-            await Notifications.scheduleNotificationAsync({
-              content: {
-                title: isMissedCall ? 'Llamada perdida sospechosa' : 'SMS sospechoso',
-                body: advice,
-                data: { verdict: verdict.risk_level },
-              },
-              trigger: null,
-            });
           }
         } catch {
           // silent — no interrumpir al sénior si el análisis falla
