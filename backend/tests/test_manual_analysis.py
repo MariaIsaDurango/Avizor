@@ -369,11 +369,17 @@ def test_fast_path_verdict_can_be_polled(api_client, consented_senior):
     polled = poll(api_client, consented_senior, verdict["analysis_id"]).json()
     assert polled["phase"] == "fast"
     assert polled["risk_level"] == verdict["risk_level"]
+    assert polled["evidence"] == []
 
 
-def test_rag_evidence_persisted_only_for_guardian(
+def test_rag_evidence_official_notices_reach_senior(
     api_client, db_session, paired_senior, jobs, monkeypatch
 ):
+    """ES: El Tutor recibe toda la evidencia en la alerta; el Sénior solo los
+    avisos oficiales (fuente y URL), sin explicación ni indicadores técnicos.
+    EN: The guardian gets all evidence in the alert; the senior only official
+    notices (source and URL), no explanation or technical indicators.
+    """
     from app.services import agent as rag_service
 
     url = "https://www.incibe.es/ciudadania/avisos/campana-de-smishing-que-suplanta-entidades-bancarias-solicitando-que-les-llames"
@@ -399,7 +405,10 @@ def test_rag_evidence_persisted_only_for_guardian(
     verdict = poll(api_client, paired_senior, body["analysis_id"]).json()
     assert verdict["phase"] == "agent"
     assert verdict["risk_level"] == "red"
-    assert "explanation" not in verdict and "evidence" not in verdict
+    assert "explanation" not in verdict
+    assert verdict["evidence"] == [
+        {"type": "official_notice", "source": "incibe", "url": url}
+    ]
     alert = db_session.get(Alert, ids[0])
     assert any(item.get("url") == url for item in alert.evidence)
     assert db_session.get(Analysis, uuid.UUID(body["analysis_id"])).latency_ms >= 0
@@ -476,7 +485,8 @@ def test_live_rag_manual_endpoint(api_client, db_session, paired_senior, jobs):
         assert elapsed < 15
         assert verdict["risk_level"] == "red"
         assert verdict["phase"] == "agent"
-        assert "evidence" not in verdict and "explanation" not in verdict
+        assert "explanation" not in verdict
+        assert verdict["evidence"], "official notices must reach the senior"
         assert len(ids) == 1
         alert = db_session.get(Alert, ids[0])
         evidence = [
