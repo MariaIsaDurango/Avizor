@@ -159,10 +159,32 @@ def test_unknown_incoming_call_passes_silently():
         "https://bbva-seguro.top/login",
         "http://192.168.1.10/banco",
         "https://xn--bva-xxa.com",
+        "https://entrega-paquete-pendiente.xyz/pago",
     ],
 )
 def test_suspicious_urls(url):
     assert analyze_url(url).score >= 0.4
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.incibe.es",
+        "https://correos.es/envio",
+        "https://mibanco.es/acceso",
+    ],
+)
+def test_lure_word_alone_stays_green(url):
+    """ES: Una palabra de cebo sin otra señal no basta. EN: A lure word alone is not enough."""
+    assert analyze_url(url).score < 0.4
+
+
+def test_bare_lure_link_is_not_green():
+    """ES: Enlace suelto, como lo envía la app. EN: Bare link, as the app sends it."""
+    url = "https://entrega-paquete-pendiente.xyz/pago"
+    decision = manual_text(url, [url])
+    assert decision.risk_level != RiskLevel.GREEN
+    assert decision.block_template == BlockTemplate.DANGEROUS_LINK
 
 
 def test_normalize_text_removes_accents():
@@ -183,13 +205,13 @@ def manual_text(text, urls=()):
     )
 
 
-def test_manual_green_text_never_says_safe():
-    """ES: Contrato: los reenvíos manuales siempre llevan plantilla.
-    EN: Contract: manual forwards always carry a template.
+def test_manual_green_text_looks_safe():
+    """ES: Contrato: los reenvíos manuales siempre llevan plantilla; verde es LOOKS_SAFE.
+    EN: Contract: manual forwards always carry a template; green is LOOKS_SAFE.
     """
     decision = manual_text(FAMILY_SMS)
     assert decision.risk_level == RiskLevel.GREEN
-    assert decision.block_template == BlockTemplate.UNSURE_CALL_FAMILY
+    assert decision.block_template == BlockTemplate.LOOKS_SAFE
     as_verdict(decision)
 
 

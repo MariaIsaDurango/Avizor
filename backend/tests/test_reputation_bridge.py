@@ -17,7 +17,7 @@ from app.services.detection.decision import decide
 from app.services.detection.reputation import ReputationRuntime, create_runtime
 from app.services.detection.text_rules import KeywordClassifier
 
-URL = "https://phishing.example/login"
+URL = "https://phishing.example/page"
 OTHER = "https://other.example/private?token=secret"
 
 
