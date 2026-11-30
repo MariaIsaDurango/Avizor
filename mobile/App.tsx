@@ -117,14 +117,13 @@ export default function App() {
             origin: 'automatic',
           });
 
-          if ((verdict.risk_level === 'red' || verdict.risk_level === 'amber') && verdict.block_template) {
-            const isRed = verdict.risk_level === 'red';
+          if (verdict.risk_level === 'red' && verdict.block_template) {
             const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
             const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
             const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
             await Notifications.scheduleNotificationAsync({
               content: {
-                title: isRed ? '¡Alerta! Email peligroso' : 'Revisa este email',
+                title: '¡Alerta! Email peligroso',
                 body: advice,
                 data: { verdict: verdict.risk_level },
               },
@@ -133,6 +132,18 @@ export default function App() {
             if (navigationRef.isReady()) {
               navigationRef.navigate('SeniorBlock', { template: verdict.block_template });
             }
+          } else if (verdict.risk_level === 'amber') {
+            const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
+            const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
+            const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: 'Revisa este email',
+                body: advice,
+                data: { verdict: verdict.risk_level },
+              },
+              trigger: null,
+            });
           }
         } catch {
           // silent — no interrumpir al sénior si el análisis falla
@@ -163,16 +174,13 @@ export default function App() {
             origin: 'automatic',
           });
 
-          if ((verdict.risk_level === 'red' || verdict.risk_level === 'amber') && verdict.block_template) {
-            const isRed = verdict.risk_level === 'red';
+          if (verdict.risk_level === 'red' && verdict.block_template) {
             const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
             const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
             const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
             await Notifications.scheduleNotificationAsync({
               content: {
-                title: isRed
-                  ? (isMissedCall ? '¡Alerta! Llamada peligrosa' : '¡Alerta! SMS peligroso')
-                  : (isMissedCall ? 'Llamada perdida sospechosa' : 'SMS sospechoso'),
+                title: isMissedCall ? '¡Alerta! Llamada peligrosa' : '¡Alerta! SMS peligroso',
                 body: advice,
                 data: { verdict: verdict.risk_level },
               },
@@ -184,6 +192,18 @@ export default function App() {
                 ...(isMissedCall ? { phoneNumber: content } : {}),
               });
             }
+          } else if (verdict.risk_level === 'amber') {
+            const bodyMap = mode === 'senior_solo' ? TEMPLATE_NOTIFICATION_BODY_SOLO : TEMPLATE_NOTIFICATION_BODY;
+            const fallback = mode === 'senior_solo' ? 'Verifica contactando con la entidad a través de sus canales oficiales.' : 'Consulta con un familiar antes de responder.';
+            const advice = (verdict.block_template && bodyMap[verdict.block_template]) ?? fallback;
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: isMissedCall ? 'Llamada perdida sospechosa' : 'SMS sospechoso',
+                body: advice,
+                data: { verdict: verdict.risk_level },
+              },
+              trigger: null,
+            });
           }
         } catch {
           // silent — no interrumpir al sénior si el análisis falla
