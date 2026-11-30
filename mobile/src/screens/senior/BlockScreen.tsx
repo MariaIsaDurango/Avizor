@@ -163,6 +163,10 @@ export default function SeniorBlockScreen({ navigation, route }: Props) {
   }
 
   const config = (isSeniorSolo ? CONFIGS_SOLO : CONFIGS)[route.params.template];
+  const background =
+    colorBlind && route.params.template === 'LOOKS_SAFE'
+      ? colors.successColorBlind
+      : config.background;
 
   useEffect(() => {
     if (!hardOfHearing) return;
@@ -190,7 +194,7 @@ export default function SeniorBlockScreen({ navigation, route }: Props) {
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Screen style={{ backgroundColor: config.background }}>
+    <Screen style={{ backgroundColor: background }}>
       <View style={styles.content}>
         <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
           <MaterialIcons
