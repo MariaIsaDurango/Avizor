@@ -179,3 +179,91 @@ def test_senior_solo_cannot_request_unlock(api_client, consented_solo):
 def test_senior_solo_cannot_use_guardian_endpoints(api_client, solo):
     response = api_client.get("/api/v1/alerts", headers=solo["headers"])
     assert response.status_code == 403
+
+
+# ---------- Accesibilidad / Accessibility ----------
+
+SENIOR_ME = "/api/v1/senior/me"
+MY_ACCESSIBILITY = "/api/v1/senior/me/accessibility"
+PROFILE = {
+    "color_blindness": True,
+    "low_vision": True,
+    "blindness": False,
+    "hearing_impairment": False,
+}
+
+
+def test_register_stores_accessibility_profile(api_client, db_session):
+    response = api_client.post(
+        REGISTER, json={**SOLO, "accessibility_profile": PROFILE}
+    )
+    assert response.status_code == 201
+    user = db_session.get(User, uuid.UUID(response.json()["id"]))
+    assert user.accessibility_profile == PROFILE
+
+
+def test_guardian_register_rejects_accessibility_profile(api_client):
+    body = {k: v for k, v in SOLO.items() if k not in ("role", "device")}
+    response = api_client.post(
+        REGISTER, json={**body, "accessibility_profile": PROFILE}
+    )
+    assert response.status_code == 422
+
+
+def test_register_rejects_unknown_accessibility_fields(api_client):
+    profile = {**PROFILE, "diagnosis": "x"}
+    response = api_client.post(
+        REGISTER, json={**SOLO, "accessibility_profile": profile}
+    )
+    assert response.status_code == 422
+
+
+def test_senior_solo_reads_own_profile(api_client, db_session, solo):
+    """ES: Tras un nuevo login la app recupera el perfil del servidor.
+    EN: After a new login the app gets the profile back from the server.
+    """
+    db_session.get(User, solo["user_id"]).accessibility_profile = PROFILE
+    db_session.flush()
+    response = api_client.get(SENIOR_ME, headers=solo["headers"])
+    assert response.status_code == 200
+    data = response.json()
+    assert data["accessibility_profile"] == PROFILE
+    assert data["guardian_phone"] is None
+
+
+def test_senior_solo_updates_own_profile(api_client, db_session, solo):
+    response = api_client.patch(MY_ACCESSIBILITY, json=PROFILE, headers=solo["headers"])
+    assert response.status_code == 200
+    assert response.json() == PROFILE
+    assert db_session.get(User, solo["user_id"]).accessibility_profile == PROFILE
+    assert (
+        api_client.get(SENIOR_ME, headers=solo["headers"]).json()[
+            "accessibility_profile"
+        ]
+        == PROFILE
+    )
+
+
+def test_update_own_profile_rejects_unknown_fields(api_client, solo):
+    response = api_client.patch(
+        MY_ACCESSIBILITY, json={**PROFILE, "notes": "x"}, headers=solo["headers"]
+    )
+    assert response.status_code == 422
+
+
+def test_paired_senior_cannot_update_own_profile(api_client, paired_senior):
+    """ES: El perfil del Sénior vinculado lo decide el Tutor.
+    EN: The guardian decides the paired senior's profile.
+    """
+    response = api_client.patch(
+        MY_ACCESSIBILITY, json=PROFILE, headers=paired_senior.headers
+    )
+    assert response.status_code == 403
+
+
+def test_guardian_cannot_use_own_profile_endpoint(api_client, guardian_headers):
+    assert api_client.patch(MY_ACCESSIBILITY, json=PROFILE).status_code == 401
+    response = api_client.patch(
+        MY_ACCESSIBILITY, json=PROFILE, headers=guardian_headers
+    )
+    assert response.status_code == 403
