@@ -71,9 +71,11 @@ class RagManualAgent:
 
     def analyze(self, data: AgentInput) -> dict | None:
         engine = _engine
+        if engine is None:
+            logger.warning("Agent skipped: RAG engine not loaded")
+            return None
         if (
-            engine is None
-            or self.timeout <= 0
+            self.timeout <= 0
             or not data.text.strip()
             or self.fast.risk_level == RiskLevel.GREEN
             or self.fast.threat_type == ThreatType.NONE
@@ -111,6 +113,7 @@ class RagManualAgent:
             or output.confidence != self.fast.confidence
             or output.block_template not in templates
         ):
+            logger.warning("Agent output discarded: does not match the fast decision")
             return None
         # The graph, not the LLM, constructs citations; check the boundary again.
         evidence = [item.model_dump(mode="json") for item in output.evidence]
@@ -118,12 +121,14 @@ class RagManualAgent:
         if not official or any(
             not official_url(item["source"], item["url"]) for item in official
         ):
+            logger.warning("Agent output discarded: no valid official notice")
             return None
         if any(
             item not in technical
             for item in evidence
             if item["type"] != "official_notice"
         ):
+            logger.warning("Agent output discarded: unexpected technical evidence")
             return None
         return output.model_dump(mode="json")
 
