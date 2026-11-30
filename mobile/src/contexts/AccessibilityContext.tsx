@@ -37,16 +37,18 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
 
     SecureStore.getItemAsync(STORAGE_KEYS.USER_MODE)
       .then((mode) => {
-        if (mode !== 'senior') return;
+        if (mode !== 'senior' && mode !== 'senior_solo') return;
         return getSeniorProfile().then((seniorProfile) => {
           const serverProfile = seniorProfile.accessibility_profile;
           if (serverProfile) {
             SecureStore.setItemAsync(STORAGE_KEYS.ACCESSIBILITY_PROFILE, JSON.stringify(serverProfile)).catch(() => {});
             setProfile(serverProfile);
-          } else {
+          } else if (mode === 'senior') {
+            // Linked seniors: the server is the source of truth
             SecureStore.deleteItemAsync(STORAGE_KEYS.ACCESSIBILITY_PROFILE).catch(() => {});
             setProfile(null);
           }
+          // senior_solo: server returning null means profile not yet synced — keep SecureStore value
           if (seniorProfile.guardian_phone) {
             SecureStore.setItemAsync(STORAGE_KEYS.GUARDIAN_PHONE, seniorProfile.guardian_phone).catch(() => {});
           } else {

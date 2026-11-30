@@ -126,6 +126,17 @@ export async function getSenior(): Promise<GuardianSeniorInfo | null> {
   return response.json();
 }
 
+export async function updateSeniorSoloAccessibility(profile: AccessibilityProfile): Promise<void> {
+  const response = await apiFetch('/api/v1/senior/me/accessibility', {
+    method: 'PATCH',
+    body: JSON.stringify(profile),
+  });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.detail ?? 'Error al guardar las preferencias de accesibilidad.');
+  }
+}
+
 export async function updateSeniorPhone(phone: string | null): Promise<void> {
   const response = await apiFetch('/api/v1/senior/phone', {
     method: 'PATCH',

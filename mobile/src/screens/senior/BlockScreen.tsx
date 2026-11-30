@@ -171,7 +171,15 @@ export default function SeniorBlockScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (!hardOfHearing) return;
 
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    const template = route.params.template;
+    const feedbackType = template === 'LOOKS_SAFE'
+      ? Haptics.NotificationFeedbackType.Success
+      : template === 'UNSURE_CALL_FAMILY'
+      ? Haptics.NotificationFeedbackType.Warning
+      : Haptics.NotificationFeedbackType.Error;
+    Haptics.notificationAsync(feedbackType).catch(() => {});
+
+    if (template === 'LOOKS_SAFE') return;
 
     const pulse = Animated.loop(
       Animated.sequence([
@@ -181,7 +189,7 @@ export default function SeniorBlockScreen({ navigation, route }: Props) {
     );
     pulse.start();
     return () => pulse.stop();
-  }, [hardOfHearing, pulseAnim]);
+  }, [hardOfHearing, pulseAnim, route.params.template]);
 
   // TTS: lee el mensaje en voz alta cuando los datos de SecureStore están listos.
   // Usa el motor nativo de Android (offline, sin API externa, sin coste).
