@@ -268,7 +268,7 @@ if (verdict) {
         <View style={styles.inner}>
           <View style={styles.top}>
             <BigText style={styles.title}>Avizor</BigText>
-            <Text style={styles.subtitle}>¿Has recibido algo sospechoso?</Text>
+            <Text style={[styles.subtitle, largeText && styles.subtitleLarge]}>¿Has recibido algo sospechoso?</Text>
           </View>
 
           <View style={styles.middle}>
@@ -351,7 +351,7 @@ if (verdict) {
             )}
 
             {error !== null && (
-              <Text style={[styles.error, largeText && styles.errorLarge]}>{error}</Text>
+              <Text style={[styles.error, largeText && styles.errorLarge]} accessibilityLiveRegion="assertive">{error}</Text>
             )}
           </View>
 
@@ -407,6 +407,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
     textAlign: 'center',
   },
+  subtitleLarge: { fontSize: 20 },
   middle: {
     gap: 16,
   },

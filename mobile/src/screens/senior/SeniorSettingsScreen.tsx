@@ -9,6 +9,7 @@ import { fontSize, fontWeight } from '../../constants/typography';
 import { STORAGE_KEYS } from '../../constants/storage';
 import { apiFetch, clearToken } from '../../services/api';
 import { deleteAccount } from '../../services/auth';
+import { AccessibilityProfile, updateSeniorSoloAccessibility } from '../../services/pairing';
 import { useAccessibility } from '../../contexts/AccessibilityContext';
 import { RootStackParamList } from '../../navigation/types';
 
@@ -19,8 +20,9 @@ const { AvizorNotification, AvizorAccessibility } = NativeModules;
 type Props = NativeStackScreenProps<RootStackParamList, 'SeniorSettings'>;
 
 export default function SeniorSettingsScreen({ navigation }: Props) {
-  const { largeText } = useAccessibility();
+  const { largeText, reload } = useAccessibility();
   const [isSeniorSolo, setIsSeniorSolo] = useState(false);
+  const [a11yProfile, setA11yProfile] = useState<AccessibilityProfile>({ color_blindness: false, low_vision: false, blindness: false, hearing_impairment: false });
   const [consentGiven, setConsentGiven] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState<boolean | null>(null);
   const [a11yEnabled, setA11yEnabled] = useState<boolean | null>(null);
@@ -41,11 +43,13 @@ export default function SeniorSettingsScreen({ navigation }: Props) {
       SecureStore.getItemAsync(STORAGE_KEYS.USER_MODE),
       SecureStore.getItemAsync(STORAGE_KEYS.CONSENT_GIVEN),
       SecureStore.getItemAsync(STORAGE_KEYS.TTS_ENABLED),
+      SecureStore.getItemAsync(STORAGE_KEYS.ACCESSIBILITY_PROFILE),
     ])
-      .then(([mode, consent, tts]) => {
+      .then(([mode, consent, tts, a11yRaw]) => {
         setIsSeniorSolo(mode === 'senior_solo');
         setConsentGiven(consent === 'true');
         setTtsEnabled(tts === 'true');
+        if (a11yRaw) setA11yProfile(JSON.parse(a11yRaw) as AccessibilityProfile);
       })
       .catch(() => {});
   }, []);
@@ -140,6 +144,14 @@ export default function SeniorSettingsScreen({ navigation }: Props) {
         },
       ],
     );
+  }
+
+  function handleToggleA11y(key: keyof AccessibilityProfile, value: boolean) {
+    const updated = { ...a11yProfile, [key]: value };
+    setA11yProfile(updated);
+    SecureStore.setItemAsync(STORAGE_KEYS.ACCESSIBILITY_PROFILE, JSON.stringify(updated)).catch(() => {});
+    reload();
+    updateSeniorSoloAccessibility(updated).catch(() => {});
   }
 
   function handleToggleTts(val: boolean) {
@@ -263,6 +275,67 @@ export default function SeniorSettingsScreen({ navigation }: Props) {
               </Pressable>
             </>
           )}
+        </View>
+      )}
+
+      {isSeniorSolo && (
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, largeText && styles.sectionTitleLarge]}>Accesibilidad</Text>
+
+          <View style={styles.row}>
+            <View style={styles.rowLeft}>
+              <MaterialIcons name="color-lens" size={20} color={colors.primary} style={{ opacity: 0.7 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, largeText && styles.rowLabelLarge]}>Daltonismo</Text>
+                <Text style={styles.rowSub}>Usa azul en lugar de verde para indicar seguridad</Text>
+              </View>
+            </View>
+            <Switch
+              value={a11yProfile.color_blindness}
+              onValueChange={(v) => handleToggleA11y('color_blindness', v)}
+              trackColor={{ false: '#d4d4d8', true: colors.primary }}
+              thumbColor={colors.white}
+              accessibilityLabel="Activar modo daltonismo"
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.row}>
+            <View style={styles.rowLeft}>
+              <MaterialIcons name="format-size" size={20} color={colors.primary} style={{ opacity: 0.7 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, largeText && styles.rowLabelLarge]}>Texto grande</Text>
+                <Text style={styles.rowSub}>Aumenta el tamaño de letra en toda la app</Text>
+              </View>
+            </View>
+            <Switch
+              value={a11yProfile.low_vision}
+              onValueChange={(v) => handleToggleA11y('low_vision', v)}
+              trackColor={{ false: '#d4d4d8', true: colors.primary }}
+              thumbColor={colors.white}
+              accessibilityLabel="Activar texto grande"
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.row}>
+            <View style={styles.rowLeft}>
+              <MaterialIcons name="hearing" size={20} color={colors.primary} style={{ opacity: 0.7 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, largeText && styles.rowLabelLarge]}>Dificultad para escuchar</Text>
+                <Text style={styles.rowSub}>Prioriza avisos visuales sobre los sonoros</Text>
+              </View>
+            </View>
+            <Switch
+              value={a11yProfile.hearing_impairment}
+              onValueChange={(v) => handleToggleA11y('hearing_impairment', v)}
+              trackColor={{ false: '#d4d4d8', true: colors.primary }}
+              thumbColor={colors.white}
+              accessibilityLabel="Activar modo dificultad auditiva"
+            />
+          </View>
         </View>
       )}
 

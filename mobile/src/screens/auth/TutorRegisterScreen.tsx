@@ -56,16 +56,14 @@ export default function TutorRegisterScreen({ navigation }: Props) {
     setError(null);
     try {
       if (role === 'senior_solo') {
-        await registerSeniorSolo({ display_name: name, email, password });
-        await SecureStore.setItemAsync(
-          STORAGE_KEYS.ACCESSIBILITY_PROFILE,
-          JSON.stringify({
-            color_blindness: a11y.colorBlind,
-            low_vision: a11y.largeText,
-            blindness: false,
-            hearing_impairment: a11y.hardOfHearing,
-          }),
-        );
+        const accessibilityProfile = {
+          color_blindness: a11y.colorBlind,
+          low_vision: a11y.largeText,
+          blindness: false,
+          hearing_impairment: a11y.hardOfHearing,
+        };
+        await registerSeniorSolo({ display_name: name, email, password, accessibility_profile: accessibilityProfile });
+        await SecureStore.setItemAsync(STORAGE_KEYS.ACCESSIBILITY_PROFILE, JSON.stringify(accessibilityProfile));
         reload();
         navigation.navigate('VerifyEmail', { email, flow: 'senior_solo' });
       } else {

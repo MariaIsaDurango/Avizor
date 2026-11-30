@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { apiFetch, saveToken, clearToken } from './api';
 import { STORAGE_KEYS } from '../constants/storage';
 import { unregisterDevice } from './devices';
+import { AccessibilityProfile } from './pairing';
 
 interface RegisterData {
   display_name: string;
@@ -125,7 +126,7 @@ export async function isTokenExpired(): Promise<boolean> {
   return Date.now() > Number(raw);
 }
 
-export async function registerSeniorSolo(data: Omit<RegisterData, 'role'>): Promise<void> {
+export async function registerSeniorSolo(data: Omit<RegisterData, 'role'> & { accessibility_profile?: AccessibilityProfile }): Promise<void> {
   const response = await apiFetch('/api/v1/auth/register', {
     method: 'POST',
     body: JSON.stringify({
