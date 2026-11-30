@@ -14,7 +14,7 @@ import { useAccessibility } from '../../contexts/AccessibilityContext';
 type Props = NativeStackScreenProps<RootStackParamList, 'TutorLogin'>;
 
 export default function TutorLoginScreen({ navigation, route }: Props) {
-  const { largeText } = useAccessibility();
+  const { largeText, reload } = useAccessibility();
   const [email, setEmail]           = useState(route.params?.email ?? '');
   const [password, setPassword]     = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -37,6 +37,7 @@ export default function TutorLoginScreen({ navigation, route }: Props) {
           ? Date.now() - Number(consentSkipped) < 7 * 24 * 60 * 60 * 1000
           : false;
         const hasConsent = consentGiven === 'true' || withinSkipWindow;
+        reload();
         navigation.reset({ index: 0, routes: [{ name: hasConsent ? 'SeniorHome' : 'SeniorSoloConsent' }] });
       } else {
         registerDevice().catch((e) => { if (__DEV__) console.warn('[devices] registerDevice failed:', e); });

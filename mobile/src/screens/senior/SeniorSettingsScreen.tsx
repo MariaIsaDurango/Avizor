@@ -146,12 +146,18 @@ export default function SeniorSettingsScreen({ navigation }: Props) {
     );
   }
 
-  function handleToggleA11y(key: keyof AccessibilityProfile, value: boolean) {
+  async function handleToggleA11y(key: keyof AccessibilityProfile, value: boolean) {
+    const previous = a11yProfile;
     const updated = { ...a11yProfile, [key]: value };
     setA11yProfile(updated);
-    SecureStore.setItemAsync(STORAGE_KEYS.ACCESSIBILITY_PROFILE, JSON.stringify(updated)).catch(() => {});
-    reload();
-    updateSeniorSoloAccessibility(updated).catch(() => {});
+    try {
+      await updateSeniorSoloAccessibility(updated);
+      await SecureStore.setItemAsync(STORAGE_KEYS.ACCESSIBILITY_PROFILE, JSON.stringify(updated));
+      reload();
+    } catch {
+      setA11yProfile(previous);
+      Alert.alert('No se pudo guardar', 'Revisa tu conexión e inténtalo de nuevo.');
+    }
   }
 
   function handleToggleTts(val: boolean) {
