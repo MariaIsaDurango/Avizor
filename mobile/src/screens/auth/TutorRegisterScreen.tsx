@@ -23,7 +23,7 @@ interface A11yState {
 }
 
 export default function TutorRegisterScreen({ navigation }: Props) {
-  const { largeText } = useAccessibility();
+  const { largeText, reload } = useAccessibility();
   const [role, setRole]                       = useState<Role>('tutor');
   const [name, setName]                       = useState('');
   const [email, setEmail]                     = useState('');
@@ -66,6 +66,7 @@ export default function TutorRegisterScreen({ navigation }: Props) {
             hearing_impairment: a11y.hardOfHearing,
           }),
         );
+        reload();
         navigation.navigate('VerifyEmail', { email, flow: 'senior_solo' });
       } else {
         await register({ display_name: name, email, password });
