@@ -1,5 +1,6 @@
 """Bounded LangGraph enrichment. A failed graph yields no agent verdict."""
 
+import logging
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from threading import Lock
 from time import monotonic
@@ -8,6 +9,12 @@ from typing import TypedDict
 from .evidence import official_evidence
 from .llm import Selection
 from .retriever import RetrievedNotice
+
+# ES: Solo motivos fijos: nunca el texto, la respuesta del modelo ni el mensaje
+#     de error (puede repetir contenido no confiable).
+# EN: Fixed reasons only: never the text, the model answer or the error message
+#     (it may echo untrusted content).
+logger = logging.getLogger(__name__)
 
 
 class State(TypedDict, total=False):
@@ -152,16 +159,16 @@ class AgentEngine:
     def analyze(self, state: State, *, timeout: float | None = None) -> dict | None:
         budget = self.timeout if timeout is None else min(self.timeout, timeout)
         if budget <= 0:
+            logger.warning("RAG skipped: no time budget")
             return None
-        if (
-            not state["text"].strip()
-            or len(state["text"]) > 1200
-            or state["threat"] == "none"
-            or state["risk"] == "green"
-        ):
+        if not state["text"].strip() or len(state["text"]) > 1200:
+            logger.warning("RAG skipped: text empty or longer than 1200 characters")
+            return None
+        if state["threat"] == "none" or state["risk"] == "green":
             return None
         start = monotonic()
         if not self.slot.acquire(blocking=False):
+            logger.warning("RAG skipped: engine busy with another analysis")
             return None
         try:
             future = self.pool.submit(
@@ -187,9 +194,25 @@ class AgentEngine:
         future.add_done_callback(lambda _: self.slot.release())
         try:
             result = future.result(timeout=max(0, budget - (monotonic() - start)))
-            if monotonic() - start >= budget:
+            elapsed = monotonic() - start
+            if elapsed >= budget:
+                logger.warning("RAG discarded: finished after the budget (%.1fs)", elapsed)
                 return None
-            return result.get("output")
-        except Exception:  # noqa: BLE001 - do not log untrusted text or model errors
+            output = result.get("output")
+            if output is None:
+                logger.warning(
+                    "RAG returned no output (%d notices retrieved)",
+                    len(result.get("notices") or []),
+                )
+            return output
+        except TimeoutError:
             future.cancel()
+            logger.warning("RAG timed out after %.1fs", monotonic() - start)
+            return None
+        except Exception as exc:  # noqa: BLE001 - do not log untrusted text or model errors
+            future.cancel()
+            if isinstance(exc, ValueError) and str(exc) == "Model abstained":
+                logger.warning("RAG: model abstained (no relevant notice)")
+            else:
+                logger.warning("RAG failed: %s", type(exc).__name__)
             return None
