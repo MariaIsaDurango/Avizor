@@ -170,7 +170,7 @@ def test_backend_contract():
         issued_at=datetime.now(UTC),
     )
     assert "explanation" not in final.model_dump()
-    assert "evidence" not in final.model_dump()
+    assert final.model_dump()["evidence"] == []
 
 
 @pytest.mark.parametrize(

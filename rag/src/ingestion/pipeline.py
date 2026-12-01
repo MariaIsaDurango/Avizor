@@ -76,6 +76,7 @@ def ingest(notices, chunker, embedder, store):
         "inserted": 0,
         "updated": 0,
         "duplicate": 0,
+        "unchanged": 0,
         "chunks_written": 0,
         "minimum_tokens": None,
         "maximum_tokens": 0,
@@ -83,9 +84,15 @@ def ingest(notices, chunker, embedder, store):
     }
     for notice in notices:
         chunks = chunker.split(notice.text)
-        vectors = embedder.encode([chunk.text for chunk in chunks])
-        status, count = store.replace(notice, chunks, vectors)
-        report[status] += 1
+        # Do not recompute E5 vectors for an identical *complete* snapshot.
+        # Chunk inspection remains mandatory to detect missing chunks or metadata.
+        if store.is_unchanged(notice, chunks):
+            report["unchanged"] += 1
+            count = 0
+        else:
+            vectors = embedder.encode([chunk.text for chunk in chunks])
+            status, count = store.replace(notice, chunks, vectors)
+            report[status] += 1
         report["chunks_written"] += count
         sizes = [chunk.token_count for chunk in chunks]
         minimum = min(sizes)
