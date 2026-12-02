@@ -66,3 +66,7 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Modelo ONNX descargado para validación local
+/backend/models/
+/avizor-model.zip
