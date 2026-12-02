@@ -16,6 +16,7 @@ EN: 1. start: stores the analysis with a provisional verdict (final=false)
 """
 
 import logging
+import re
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -136,6 +137,24 @@ def _unreadable() -> FastDecision:
     )
 
 
+# ES: Un PDF o una foto parten las líneas por el ancho de la página: un IBAN,
+#     tarjeta o teléfono puede quedar cortado ("ES91 2100\n0418 ...") y las
+#     reglas de regex-v0 no lo reconocen. Se une el salto de línea solo entre
+#     grupos de cifras, sin tocar regex-v0 (compartido con el móvil y el ML).
+# EN: A PDF or a photo wraps lines at the page width: an IBAN, card or phone
+#     may be split ("ES91 2100\n0418 ...") and regex-v0 misses it. The line
+#     break is joined only between digit groups, leaving regex-v0 untouched
+#     (shared with the phone and the ML data).
+WRAPPED_NUMBER = re.compile(r"(?<=[0-9A-Z])[ \t]*\r?\n[ \t]*(?=[0-9])")
+
+
+def join_wrapped_numbers(text: str) -> str:
+    """ES: Une números cortados por un salto de línea.
+    EN: Joins numbers split by a line break.
+    """
+    return WRAPPED_NUMBER.sub(" ", text)
+
+
 def _attachment_text(
     attachment: Attachment, data: bytes | None = None
 ) -> tuple[str, str, str]:
@@ -151,7 +170,8 @@ def _attachment_text(
             #     reglas del móvil (regex-v0) y luego los nombres (#193).
             # EN: The raw text never leaves this function. First the phone's
             #     rules (regex-v0), then names (#193).
-            return mask_names(anonymize(extract(data))), engine, "server"
+            text = join_wrapped_numbers(extract(data))
+            return mask_names(anonymize(text)), engine, "server"
         return "", SERVER_EXTRACTION_ENGINE, "server"
     if not local.ner_applied:
         raise ApiError(422, ErrorCode.CONTENT_NOT_ANONYMIZED)
