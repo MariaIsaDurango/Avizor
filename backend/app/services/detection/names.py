@@ -55,13 +55,15 @@ FAMILY = {
     "tío",
 }
 # ES: Segunda capa sin modelo: tras un tratamiento o etiqueta va un nombre, aunque
-#     el NER no lo vea (p. ej. en mayúsculas: "Sr. PEDRO GOMEZ").
+#     el NER no lo vea (p. ej. en mayúsculas: "Sr. PEDRO GOMEZ"). Los tratamientos
+#     pueden ir encadenados: "Estimado Sr. José", "Sra. Doña Carmen".
 # EN: Second, model-free layer: a title or label is followed by a name even
-#     when the NER misses it (e.g. upper case: "Sr. PEDRO GOMEZ").
+#     when the NER misses it (e.g. upper case: "Sr. PEDRO GOMEZ"). Titles may be
+#     chained: "Estimado Sr. José", "Sra. Doña Carmen".
 _WORD = r"[A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ'-]+"
 TITLED_NAME = re.compile(
-    r"\b(?:Sra?|Srta|Dra?|Don|Doña|Estimad[oa]|Querid[oa]|Titular|Paciente|Nombre)"
-    r"\.?:?[ \t]+"
+    r"\b(?:(?:Sra?|Srta|Dra?|Don|Doña|Estimad[oa]|Querid[oa]|Titular|Paciente|Nombre)"
+    r"\.?:?[ \t]+)+"
     rf"({_WORD}(?:[ \t]+(?:(?:de|del|la|las|los|y)[ \t]+)*{_WORD}){{0,3}})"
 )
 
