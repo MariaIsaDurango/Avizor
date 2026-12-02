@@ -1,0 +1,82 @@
+﻿name: MLOps - Model Candidate Validation
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - main
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MODEL_URL: https://github.com/MariaIsaDurango/Avizor/releases/download/model-beto-3c-20261123/avizor-3c-onnx-v4.zip
+  MODEL_SHA256: 8c1e2cb01e2b705aeb203af5b7c1560e8c486b395f73505b07d724843f3f0701
+  DOCKER_IMAGE: avizor-backend:mlops-validation
+
+jobs:
+  validate-and-build:
+    name: Validate ONNX candidate and build Docker image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ml/requirements-test.txt
+
+      - name: Install ML test dependencies
+        run: python -m pip install -r ml/requirements-test.txt
+
+      - name: Download model candidate
+        run: |
+          curl --fail --location --retry 3 \
+            "$MODEL_URL" \
+            --output "$RUNNER_TEMP/avizor-model.zip"
+
+      - name: Verify model SHA-256
+        run: |
+          echo "$MODEL_SHA256  $RUNNER_TEMP/avizor-model.zip" \
+            | sha256sum --check
+
+      - name: Extract model candidate
+        run: |
+          mkdir -p "$RUNNER_TEMP/avizor-3c-onnx"
+          unzip -q "$RUNNER_TEMP/avizor-model.zip" \
+            -d "$RUNNER_TEMP/avizor-3c-onnx"
+
+          test -f "$RUNNER_TEMP/avizor-3c-onnx/model.int8.onnx"
+          test -f "$RUNNER_TEMP/avizor-3c-onnx/tokenizer.json"
+          test -f "$RUNNER_TEMP/avizor-3c-onnx/avizor_classifier.json"
+
+          echo "ML_MODEL_DIR=$RUNNER_TEMP/avizor-3c-onnx" \
+            >> "$GITHUB_ENV"
+
+      - name: Run ONNX candidate tests
+        run: |
+          python -m pytest ml/tests/test_model_artifact.py -v
+
+      - name: Build Docker image with validated model
+        run: |
+          docker build \
+            -f backend/Dockerfile \
+            -t "$DOCKER_IMAGE" \
+            --build-arg ML_MODEL_URL="$MODEL_URL" \
+            --build-arg ML_MODEL_SHA256="$MODEL_SHA256" \
+            .
+
+      - name: Verify model inside Docker image
+        run: |
+          docker run --rm \
+            --entrypoint python \
+            "$DOCKER_IMAGE" \
+            -c "from pathlib import Path; p=Path('/app/models/avizor-3c-onnx/model.int8.onnx'); assert p.is_file(), 'ONNX model not found'; print(f'Model found: {p.stat().st_size:,} bytes')"
