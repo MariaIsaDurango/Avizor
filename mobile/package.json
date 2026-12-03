@@ -41,7 +41,9 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
-    "test": "jest --runInBand"
+    "test:anonymize": "tsx --test tests/anonymize.test.ts",
+    "test:jest": "jest --runInBand",
+    "test": "npm run test:anonymize && npm run test:jest"
   },
   "private": true
 }
