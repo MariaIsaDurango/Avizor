@@ -1,12 +1,12 @@
 # Resumen de métricas del modelo ML — Avizor
 
 **Fecha de referencia:** 2 de diciembre de 2026
-**Modelo desplegado:** `beto-3c-20261123-onnx-int8`
-**Release:** `model-beto-3c-20261123`
+**Modelo:** `beto-3c-20261123-onnx-int8`
+**Release documentada:** `model-beto-3c-20261123`
 **Despliegue documentado:** Railway, 23-11-2026
 **Umbral de fraude:** 0.30
 
-## 1. Modelo desplegado
+## 1. Modelo y despliegue documentado
 
 Avizor utiliza un clasificador BETO de tres clases:
 
@@ -14,11 +14,15 @@ Avizor utiliza un clasificador BETO de tres clases:
 - `spam` (AMBER): spam o contenido sospechoso.
 - `fraud` (RED): posible fraude.
 
-La cuarta versión fue exportada a ONNX int8 y desplegada el 23 de noviembre de 2026. El umbral de fraude utilizado es 0.30. La calibración no alcanzó el objetivo propuesto de 95 % de recall en el conjunto de validación; se seleccionó el umbral que proporcionaba el mejor recall posible sin utilizar el umbral mínimo que habría añadido falsos positivos sin mejorar la detección.
+Según el informe de resultados, la cuarta versión fue exportada a ONNX int8 y desplegada en Railway el 23 de noviembre de 2026. El modelo se identifica como `beto-3c-20261123-onnx-int8`, correspondiente a la release `model-beto-3c-20261123`.
+
+El umbral de fraude utilizado es 0.30. La calibración no alcanzó el objetivo propuesto de 95 % de recall en el conjunto de validación; se seleccionó el umbral que proporcionaba el mejor recall posible sin utilizar el umbral mínimo que habría añadido falsos positivos sin mejorar la detección.
+
+**Nota de verificación:** esta documentación recoge el despliegue indicado en el informe de resultados. No se ha realizado una comprobación independiente del estado actual de Railway ni de la versión que está ejecutándose actualmente en producción.
 
 ## 2. Resultados de evaluación
 
-### Métricas del modelo desplegado
+### Métricas de la cuarta versión evaluada
 
 | Métrica | Resultado |
 |---|---:|
@@ -73,10 +77,12 @@ La cuarta versión reduce el error de clasificar mensajes legítimos con enlaces
 
 ## 5. Conclusión para la defensa
 
-La cuarta versión desplegada mejora de forma clara la detección de estafas modernas y reduce los falsos positivos sobre mensajes sintéticos legítimos con enlaces. En la evaluación disponible obtiene un 93,6 % de recall y un 94,4 % de precision en email. En SMS SpamSpa alcanza un 77,8 % de recall y un 70,0 % de precision para fraude, con un 94 % de recall al agrupar spam y fraude como mensajes sospechosos.
+La cuarta versión evaluada mejora de forma clara la detección de estafas modernas y reduce los falsos positivos sobre mensajes sintéticos legítimos con enlaces. En la evaluación disponible obtiene un 93,6 % de recall y un 94,4 % de precision en email. En SMS SpamSpa alcanza un 77,8 % de recall y un 70,0 % de precision para fraude, con un 94 % de recall al agrupar spam y fraude como mensajes sospechosos.
 
 La conclusión debe presentarse con cautela: el rendimiento en SMS sigue limitado por el tamaño y representatividad del conjunto de evaluación; las pruebas sintéticas no sustituyen tráfico real; y los 35 ms corresponden únicamente a inferencia del clasificador, no al tiempo total del MVP.
 
 ## 6. Referencia y trazabilidad
 
-Los resultados proceden de [finetune_3c_results.md](../../ml/reports/finetune_3c_results.md). El modelo desplegado se identifica como `beto-3c-20261123-onnx-int8`, release `model-beto-3c-20261123`, con SHA-256 documentado en el informe original (`8c1e2cb0…3f0701`).
+Los resultados proceden de [finetune_3c_results.md](../../ml/reports/finetune_3c_results.md). El informe identifica el modelo como `beto-3c-20261123-onnx-int8`, release `model-beto-3c-20261123`, con SHA-256 documentado en el informe original (`8c1e2cb0…3f0701`).
+
+La identificación de esta versión y su despliegue corresponde a la información registrada en dicho informe; no constituye una verificación independiente del estado actual de producción.
