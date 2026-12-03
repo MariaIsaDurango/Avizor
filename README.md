@@ -94,17 +94,58 @@ La IA nunca escribe texto libre al sénior. Selecciona una plantilla revisada (`
 
 ---
 
+## Arquitectura del sistema
+
+```mermaid
+graph TD
+    subgraph MOB["App sénior · React Native"]
+        ANON["Anonimización local\n(NER regex-v0)"]
+    end
+
+    subgraph BE["Backend · FastAPI · Railway"]
+        API["API REST"]
+        FAST["Vía rápida\nBETO ONNX int8 · 35 ms CPU"]
+        MAN["Vía manual\nTesseract OCR + spaCy NER"]
+        DB[("PostgreSQL 16")]
+    end
+
+    subgraph RAG["RAG · LangGraph · Railway"]
+        PIPE["retrieve → choose → validate"]
+        CHROMA[("ChromaDB\n122 fragmentos")]
+        LLM["Groq · Gemma 3"]
+    end
+
+    TUT["App tutor · React Native"]
+    WEB["Portal web · Jinja2 + Chart.js"]
+    SOURCES["INCIBE · OSI\nBanco de España"]
+
+    MOB -->|"POST /api/v1/analyses\ntexto anonimizado"| API
+    API -->|"texto / URL / teléfono"| FAST
+    API -->|"imagen / PDF / audio"| MAN
+    MAN --> PIPE
+    PIPE <--> CHROMA
+    PIPE --> LLM
+    FAST --> DB
+    PIPE --> DB
+    DB -->|"push FCM"| TUT
+    TUT <-->|"/api/v1/alerts"| API
+    WEB <--> API
+    SOURCES -.->|"scraping + ingest"| CHROMA
+```
+
+---
+
 ## Modos de uso
 
 Avizor tiene tres perfiles distintos según el perfil del usuario:
 
 | Perfil | Quién es | Qué puede hacer |
 |---|---|---|
-| **Sénior vinculado** | Persona que quiere protección y tiene un familiar o cuidador | Recibe protección automática; su Guardian configura todo |
+| **Sénior vinculado** | Persona que quiere protección y tiene un familiar o cuidador | Recibe protección automática; su Tutor configura todo |
 | **Sénior autónomo** | Persona que quiere protección sin vincular a un familiar | Se registra solo; ve su propio historial; gestiona su cuenta |
-| **Tutor (Guardian)** | Familiar o cuidador | Recibe alertas push; revisa el historial; aprueba o rechaza desbloqueos |
+| **Tutor** | Familiar o cuidador | Recibe alertas push; revisa el historial; aprueba o rechaza desbloqueos |
 
-**Vinculación Guardian ↔ Sénior:** el Guardian genera un código de 6 dígitos desde su app. El Sénior lo introduce en la suya. Listo: el Guardian ya recibe las alertas y puede configurar el perfil de accesibilidad del Sénior (tamaño de letra, daltonismo, hipoacusia) sin que el Sénior tenga que tocar nada.
+**Vinculación Tutor ↔ Sénior:** el Tutor genera un código de 6 dígitos desde su app. El Sénior lo introduce en la suya. Listo: el Tutor ya recibe las alertas y puede configurar el perfil de accesibilidad del Sénior (tamaño de letra, daltonismo, hipoacusia) sin que el Sénior tenga que tocar nada.
 
 ---
 
@@ -451,6 +492,9 @@ erDiagram
 - [`docs/architecture/`](docs/architecture/): Diagramas de arquitectura
 - [`docs/qa/`](docs/qa/): Matriz de riesgos y plan de pruebas
 - [`docs/legal/`](docs/legal/): Textos RGPD y consentimiento
+- [`docs/legal/InformeEticoAvizor.pdf`](docs/legal/InformeEticoAvizor.pdf): Informe ético e inclusivo
+- [`docs/legal/DossierAvizor.pdf`](docs/legal/DossierAvizor.pdf): Dossier del proyecto
+- [`docs/legal/PresentacionAvizor.pdf`](docs/legal/PresentacionAvizor.pdf): Presentación final
 
 ---
 
