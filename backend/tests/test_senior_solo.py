@@ -94,6 +94,17 @@ def test_login_returns_device_and_me_shows_profile(api_client, solo):
     assert data["device_id"] == str(solo["device_id"])
 
 
+def test_senior_solo_token_lifetime_is_180_days(api_client, solo):
+    from app.core.config import settings
+
+    response = api_client.post(
+        LOGIN, json={"email": SOLO["email"], "password": SOLO["password"]}
+    )
+    assert response.status_code == 200
+    expected = settings.DEVICE_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
+    assert response.json()["expires_in"] == expected
+
+
 def test_password_change_revokes_senior_solo_token(api_client, db_session, solo):
     user = db_session.get(User, solo["user_id"])
     user.token_version += 1

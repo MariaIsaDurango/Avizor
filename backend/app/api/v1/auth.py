@@ -198,7 +198,12 @@ def login(request: Request, body: LoginRequest, db: DbSession) -> TokenResponse:
         expires_minutes = settings.GUARDIAN_TOKEN_EXPIRE_DAYS * 24 * 60
     else:
         expires_minutes = settings.JWT_EXPIRE_MINUTES
-    token = create_access_token(subject, user.role, token_version=user.token_version, expires_minutes=expires_minutes)
+    token = create_access_token(
+        subject,
+        user.role,
+        token_version=user.token_version,
+        expires_minutes=expires_minutes,
+    )
     return TokenResponse(
         access_token=token,
         expires_in=expires_minutes * 60,

@@ -150,6 +150,17 @@ def test_update_unknown_alert_is_404(api_client, guardian_headers):
     assert response.status_code == 404
 
 
+def test_unlink_removes_guardian_alerts(api_client, consented_senior, guardian_headers):
+    send_phishing(api_client, consented_senior)
+    before = api_client.get(ALERTS, headers=guardian_headers).json()
+    assert len(before["items"]) == 1
+
+    api_client.delete("/api/v1/senior", headers=guardian_headers)
+
+    after = api_client.get(ALERTS, headers=guardian_headers).json()
+    assert after["items"] == []
+
+
 def test_other_guardian_cannot_update(api_client, db_session, one_alert):
     stranger = User(
         role=UserRole.GUARDIAN,
