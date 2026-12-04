@@ -86,6 +86,15 @@ def test_login_returns_token(api_client, registered):
     assert body["expires_in"] > 0
 
 
+def test_guardian_token_lifetime_is_30_days(api_client, registered):
+    from app.core.config import settings
+
+    response = login(api_client)
+    assert response.status_code == 200
+    expected = settings.GUARDIAN_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
+    assert response.json()["expires_in"] == expected
+
+
 def test_wrong_password_and_unknown_email_look_the_same(api_client, registered):
     """ES: No revela qué emails existen. EN: Does not reveal which emails exist."""
     wrong_password = login(api_client, password="otra-contraseña-1")

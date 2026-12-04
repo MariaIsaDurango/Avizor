@@ -13,7 +13,7 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Response, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -24,6 +24,8 @@ from app.api.deps import (
     SeniorToken,
 )
 from app.core.errors import ApiError
+from app.models.alert import Alert
+from app.models.analysis import Analysis
 from app.models.user import Device, Pairing, User
 from app.schemas.accessibility import AccessibilityProfile
 from app.schemas.enums import ErrorCode
@@ -201,6 +203,16 @@ def unlink_senior(db: DbSession, token: GuardianToken):
     if pairing is None:
         raise ApiError(404, ErrorCode.NOT_FOUND, NO_SENIOR)
     pairing.active = False
+    db.execute(
+        delete(Alert).where(
+            Alert.guardian_id == token.sub,
+            Alert.analysis_id.in_(
+                select(Analysis.id)
+                .join(Device, Analysis.device_id == Device.id)
+                .where(Device.user_id == pairing.senior_id)
+            ),
+        )
+    )
     db.flush()
     retire_senior_if_unpaired(db, pairing.senior_id)
     db.commit()

@@ -25,20 +25,21 @@ interface RootNavigatorProps {
   initialMode: SavedMode;
   hasDeviceId: boolean;
   hasConsent: boolean;
+  hasToken: boolean;
 }
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-function getInitialRoute(mode: SavedMode, hasDeviceId: boolean, hasConsent: boolean): keyof RootStackParamList {
+function getInitialRoute(mode: SavedMode, hasDeviceId: boolean, hasConsent: boolean, hasToken: boolean): keyof RootStackParamList {
   if (mode === 'senior') return hasDeviceId ? 'SeniorHome' : 'SeniorPairing';
-  if (mode === 'tutor') return 'TutorLogin';
+  if (mode === 'tutor') return hasToken ? 'TutorDashboard' : 'TutorLogin';
   if (mode === 'senior_solo') return hasConsent ? 'SeniorHome' : 'SeniorSoloConsent';
   return 'Welcome';
 }
 
-export default function RootNavigator({ initialMode, hasDeviceId, hasConsent }: RootNavigatorProps) {
+export default function RootNavigator({ initialMode, hasDeviceId, hasConsent, hasToken }: RootNavigatorProps) {
   return (
-    <Stack.Navigator initialRouteName={getInitialRoute(initialMode, hasDeviceId, hasConsent)}>
+    <Stack.Navigator initialRouteName={getInitialRoute(initialMode, hasDeviceId, hasConsent, hasToken)}>
       <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ModeSelection" component={ModeSelectionScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SeniorConsent" component={SeniorConsentScreen} options={{ title: 'Antes de continuar' }} />

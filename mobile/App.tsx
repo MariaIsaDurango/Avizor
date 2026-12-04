@@ -11,6 +11,7 @@ import { STORAGE_KEYS } from './src/constants/storage';
 import { getAlert } from './src/services/alerts';
 import { registerDevice } from './src/services/devices';
 import { submitAnalysis } from './src/services/analyses';
+import { getToken } from './src/services/api';
 import { AccessibilityProvider } from './src/contexts/AccessibilityContext';
 
 const { ShareModule } = NativeModules;
@@ -71,6 +72,7 @@ export default function App() {
   const [initialMode, setInitialMode] = useState<SavedMode | undefined>(undefined);
   const [hasDeviceId, setHasDeviceId] = useState<boolean | undefined>(undefined);
   const [hasConsent, setHasConsent]   = useState<boolean | undefined>(undefined);
+  const [hasToken, setHasToken]       = useState<boolean | undefined>(undefined);
 
   useEffect(() => {
     Promise.all([
@@ -78,10 +80,12 @@ export default function App() {
       SecureStore.getItemAsync(STORAGE_KEYS.DEVICE_ID),
       SecureStore.getItemAsync(STORAGE_KEYS.CONSENT_GIVEN),
       SecureStore.getItemAsync(STORAGE_KEYS.CONSENT_SKIPPED),
+      getToken(),
     ])
-      .then(([mode, deviceId, consentGiven, consentSkipped]) => {
+      .then(([mode, deviceId, consentGiven, consentSkipped, token]) => {
         setInitialMode((mode as SavedMode) ?? null);
         setHasDeviceId(deviceId !== null);
+        setHasToken(token !== null);
         const withinSkipWindow = consentSkipped
           ? Date.now() - Number(consentSkipped) < 7 * 24 * 60 * 60 * 1000
           : false;
@@ -96,6 +100,7 @@ export default function App() {
         setInitialMode(null);
         setHasDeviceId(false);
         setHasConsent(false);
+        setHasToken(false);
       });
 
     // ES: Email detectado automáticamente por AccesibilityService en Gmail/Outlook.
@@ -214,8 +219,10 @@ export default function App() {
     // ES: Contenido compartido cuando la app estaba abierta (DeviceEventEmitter).
     const shareSub = DeviceEventEmitter.addListener(
       'ShareIntentReceived',
-      (payload: { text?: string; uri?: string; mimeType?: string }) => {
+      async (payload: { text?: string; uri?: string; mimeType?: string }) => {
         if (!navigationRef.isReady()) return;
+        const mode = await SecureStore.getItemAsync(STORAGE_KEYS.USER_MODE);
+        if (mode !== 'senior' && mode !== 'senior_solo') return;
         if (payload.uri) {
           navigationRef.navigate('SeniorShareEmail', { fileUri: payload.uri, mimeType: payload.mimeType });
         } else if (payload.text?.startsWith('tel:')) {
@@ -237,7 +244,7 @@ export default function App() {
     };
   }, []);
 
-  if (initialMode === undefined || hasDeviceId === undefined || hasConsent === undefined) return null;
+  if (initialMode === undefined || hasDeviceId === undefined || hasConsent === undefined || hasToken === undefined) return null;
 
   return (
     <AccessibilityProvider>
@@ -250,21 +257,24 @@ export default function App() {
             if (response) handleNotificationResponse(response);
           });
           // ES: Contenido compartido en arranque en frío — aquí la navegación ya está lista.
-          ShareModule?.getSharedText?.().then((text: string | null) => {
-            if (!text) return;
-            if (text.startsWith('tel:')) {
-              navigationRef.navigate('SeniorHome', { phoneNumber: text.slice(4) });
-            } else {
-              navigationRef.navigate('SeniorShareEmail', { text });
-            }
-          });
-          ShareModule?.getSharedFile?.().then((file: { uri: string; mimeType: string } | null) => {
-            if (file) navigationRef.navigate('SeniorShareEmail', { fileUri: file.uri, mimeType: file.mimeType });
+          SecureStore.getItemAsync(STORAGE_KEYS.USER_MODE).then((mode) => {
+            if (mode !== 'senior' && mode !== 'senior_solo') return;
+            ShareModule?.getSharedText?.().then((text: string | null) => {
+              if (!text) return;
+              if (text.startsWith('tel:')) {
+                navigationRef.navigate('SeniorHome', { phoneNumber: text.slice(4) });
+              } else {
+                navigationRef.navigate('SeniorShareEmail', { text });
+              }
+            });
+            ShareModule?.getSharedFile?.().then((file: { uri: string; mimeType: string } | null) => {
+              if (file) navigationRef.navigate('SeniorShareEmail', { fileUri: file.uri, mimeType: file.mimeType });
+            });
           });
         }}
       >
         <StatusBar style="auto" />
-        <RootNavigator initialMode={initialMode} hasDeviceId={hasDeviceId} hasConsent={hasConsent} />
+        <RootNavigator initialMode={initialMode} hasDeviceId={hasDeviceId} hasConsent={hasConsent} hasToken={hasToken} />
       </NavigationContainer>
     </AccessibilityProvider>
   );
