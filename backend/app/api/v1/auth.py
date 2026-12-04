@@ -193,10 +193,15 @@ def login(request: Request, body: LoginRequest, db: DbSession) -> TokenResponse:
                 401, ErrorCode.UNAUTHENTICATED, "Email o contraseña incorrectos."
             )
         subject = device_id
-    token = create_access_token(subject, user.role, token_version=user.token_version)
+        expires_minutes = settings.DEVICE_TOKEN_EXPIRE_DAYS * 24 * 60
+    elif user.role == UserRole.GUARDIAN:
+        expires_minutes = settings.GUARDIAN_TOKEN_EXPIRE_DAYS * 24 * 60
+    else:
+        expires_minutes = settings.JWT_EXPIRE_MINUTES
+    token = create_access_token(subject, user.role, token_version=user.token_version, expires_minutes=expires_minutes)
     return TokenResponse(
         access_token=token,
-        expires_in=settings.JWT_EXPIRE_MINUTES * 60,
+        expires_in=expires_minutes * 60,
         device_id=device_id,
     )
 

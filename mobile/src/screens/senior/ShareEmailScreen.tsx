@@ -54,25 +54,34 @@ const THREAT_LABEL: Record<string, string> = {
 
 export default function ShareEmailScreen({ route, navigation }: Props) {
   const { text, fileUri, mimeType } = route.params;
+  const normalizedMime =
+    mimeType === 'image/*' || mimeType === 'image/jpg' ? 'image/jpeg' : mimeType;
   const { hardOfHearing, largeText, colorBlind } = useAccessibility();
   const [loading, setLoading] = useState(false);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [showReason, setShowReason] = useState(false);
   const [error, setError] = useState<string>(() => {
-    if (fileUri && mimeType && !SUPPORTED_MIME_TYPES.includes(mimeType)) {
-      const ext = mimeType.split('/')[1]?.toUpperCase() ?? mimeType;
+    if (fileUri && normalizedMime && !SUPPORTED_MIME_TYPES.includes(normalizedMime)) {
+      const ext = normalizedMime.split('/')[1]?.toUpperCase() ?? normalizedMime;
       return `El formato ${ext} no se acepta. Solo se admiten PDF, JPG, PNG y WebP.`;
     }
     return '';
   });
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [isSeniorSolo, setIsSeniorSolo] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    SecureStore.getItemAsync(STORAGE_KEYS.DEVICE_ID).then(setDeviceId).catch(() => {});
-    SecureStore.getItemAsync(STORAGE_KEYS.USER_MODE)
-      .then(mode => setIsSeniorSolo(mode === 'senior_solo'))
-      .catch(() => {});
+    Promise.all([
+      SecureStore.getItemAsync(STORAGE_KEYS.DEVICE_ID),
+      SecureStore.getItemAsync(STORAGE_KEYS.USER_MODE),
+    ])
+      .then(([id, mode]) => {
+        setDeviceId(id);
+        setIsSeniorSolo(mode === 'senior_solo');
+      })
+      .catch(() => {})
+      .finally(() => setReady(true));
   }, []);
 
   async function handleAnalyze() {
@@ -80,7 +89,6 @@ export default function ShareEmailScreen({ route, navigation }: Props) {
     setError('');
     try {
       if (!deviceId && !isSeniorSolo) throw new Error('Dispositivo no vinculado.');
-      const normalizedMime = mimeType === 'image/jpg' ? 'image/jpeg' : mimeType;
       const result = fileUri && normalizedMime
         ? await submitAnalysisWithFile(deviceId, fileUri, normalizedMime)
         : await submitAnalysis(deviceId, 'text', (text ?? '').slice(0, 5000));
@@ -204,9 +212,9 @@ export default function ShareEmailScreen({ route, navigation }: Props) {
 
       {!verdict && error === '' && (
         <Pressable
-          style={[styles.btn, (loading || (!!fileUri && !!mimeType && !SUPPORTED_MIME_TYPES.includes(mimeType))) && styles.btnDisabled]}
+          style={[styles.btn, (!ready || loading || (!!fileUri && !!normalizedMime && !SUPPORTED_MIME_TYPES.includes(normalizedMime))) && styles.btnDisabled]}
           onPress={handleAnalyze}
-          disabled={loading || (!!fileUri && !!mimeType && !SUPPORTED_MIME_TYPES.includes(mimeType))}
+          disabled={!ready || loading || (!!fileUri && !!normalizedMime && !SUPPORTED_MIME_TYPES.includes(normalizedMime))}
           accessibilityRole="button"
           accessibilityLabel={loading ? 'Analizando, por favor espera' : fileUri ? (mimeType === 'application/pdf' ? 'Analizar este PDF' : 'Analizar esta imagen') : 'Analizar este email'}
           accessibilityState={{ busy: loading }}
