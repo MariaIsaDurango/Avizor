@@ -64,7 +64,7 @@ def assert_problem(response, status: int, code: str):
 def test_health(client):
     response = client.get("/api/v1/health")
     assert response.status_code == 200
-    assert response.headers["x-contract-version"] == "1.0.0"
+    assert response.headers["x-contract-version"] == "1.1.0"
 
 
 def test_unknown_route_is_problem_404(client):

@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     )
 
     APP_ENV: str = "development"
-    CONTRACT_VERSION: str = "1.0.0"
+    CONTRACT_VERSION: str = "1.1.0"
 
     DATABASE_URL: str
 

@@ -23,7 +23,8 @@ sin `mobile/` y sin `ml/`.
 ## Pasos en Railway
 
 1. **New Project → Deploy from GitHub repo** → `MariaIsaDurango/Avizor`.
-   - Rama: `main` (o `dev` para pruebas).
+   - Rama: `main` (o `dev` para pruebas). Hasta la versión `v1.0.0` el
+     servicio despliega desde `dev`; a partir de `v1.0.0`, desde `main`.
    - Root Directory: vacío (la raíz del repo).
 2. **+ New → Database → PostgreSQL** en el mismo proyecto.
 3. En el servicio del backend, pestaña **Variables**:
@@ -58,7 +59,7 @@ sin `mobile/` y sin `ml/`.
 
    ```
    https://<dominio>/api/v1/health
-   → {"status":"ok","contract_version":"1.0.0"}
+   → {"status":"ok","contract_version":"1.1.0"}
    ```
 
 ## Modelo de IA (#38)
@@ -129,9 +130,46 @@ tamaño normal en el siguiente despliegue.
 Groq se llama sin reintentos (`max_retries=0`), por decisión: el agente tiene un
 plazo y un reintento lo agotaría. Si Groq falla, se usa la vía rápida.
 
-Privacidad: el texto anonimizado del análisis manual se envía a Groq. La
-anonimización actual no quita nombres de personas ni enlaces. Decisión pendiente
-de documentar por José (privacidad).
+### Volumen de ChromaDB
+
+La base de avisos oficiales (122 avisos: INCIBE 57, OSI 50, Banco de España 15;
+colección `official_notices`) vive en un volumen persistente, no en la imagen:
+
+1. En el servicio: **+ New → Volume**, nombre `avizor-volume`, montado en `/data`.
+2. Subir la carpeta `chroma_db` con la CLI: `railway link` y después
+   `railway volume files --volume avizor-volume upload ...` (el flag `--volume`
+   va antes de `upload`; ver `railway volume files --help`). Desde Git Bash,
+   anteponer `MSYS_NO_PATHCONV=1` para que no convierta `/chroma_db` en una ruta
+   de Windows.
+3. `CHROMA_PATH=/data/chroma_db`.
+
+**Deuda técnica:** el volumen se monta como `root` y la app corre como el
+usuario `avizor` (uid 10001), que no puede escribir en él. Para que ChromaDB
+arranque se usa `RAILWAY_RUN_UID=0`, que ejecuta el contenedor como `root`.
+Pendiente: copiar `chroma_db` a una carpeta del usuario al arrancar y quitar
+esa variable.
+
+### Comprobar que el RAG funciona
+
+Subir un archivo sospechoso desde la app (texto e enlaces van siempre por la vía
+rápida) y consultar en Postgres:
+
+```sql
+SELECT created_at, input_types, risk_level, phase, model_version, official_evidence
+FROM analyses ORDER BY created_at DESC LIMIT 3;
+```
+
+`phase = agent`, `model_version = rag-groq-0.1` y una fuente en
+`official_evidence` indican que pasó por el RAG. Si queda en `fast`, los logs
+dicen el motivo (buscar `RAG` y `Agent`).
+
+### Privacidad
+
+El texto anonimizado del análisis manual se envía a Groq (Estados Unidos). Desde
+#193 se tapan también los nombres de personas, y desde #223 los IBAN y números
+partidos en dos líneas. Los enlaces se envían, porque son parte de la evidencia.
+La transferencia internacional a Groq está pendiente de validar por José
+(`docs/legal/rgpd_compliance.md`).
 
 ## Teléfonos: prefijo 400 y OpenSpam (#168)
 
@@ -179,3 +217,34 @@ privacidad** (el número viaja a un tercero dentro de la URL, por HTTPS):
   `es_core_news_sm` (unos 160 MB, falla más) o dejar la variable vacía para
   desactivarlo. Con `sm` hay que añadir ese modelo a `requirements.txt`.
 - Sin modelo sigue activa la regla de tratamientos (Sr., Doña, Titular:...).
+
+## Sesiones (#231)
+
+Duración del token según el rol, configurable con variables (en días salvo
+`JWT_EXPIRE_MINUTES`):
+
+| Rol | Variable | Por defecto |
+|---|---|---|
+| Sénior vinculado y Sénior Solo | `DEVICE_TOKEN_EXPIRE_DAYS` | 180 días |
+| Tutor | `GUARDIAN_TOKEN_EXPIRE_DAYS` | 30 días |
+| Admin | `JWT_EXPIRE_MINUTES` | 60 minutos |
+
+El Sénior Solo necesita un token largo porque su protección automática lo usa.
+Cambiar o recuperar la contraseña invalida todas las sesiones (`token_version`).
+
+## Dependencias fijadas
+
+- `fastapi>=0.115,<0.116`: las versiones nuevas traen telemetría propia que, con
+  `opentelemetry-api` 1.46.0 (publicada el 4/12/2026), devuelve 500 en todas
+  las peticiones. Railway reconstruye la imagen en cada despliegue, así que sin
+  esta cota cualquier merge habría dejado la app caída. Revisar antes de subirla.
+
+## Plan y costes
+
+- Plan **Hobby** (8 GB de RAM por servicio): el RAG con E5 y spaCy no cabe en el
+  plan Free.
+- **Serverless** activado en Avizor y en Postgres: se duermen sin tráfico y la
+  primera petición tras dormir tarda unos segundos más.
+- Límites de uso (**Workspace → Usage → Update limits**): cómputo con tope
+  estricto de 10 USD, aviso por correo a 5 USD y agente a 0 USD.
+- Tras la entrega, cancelar el plan antes de la renovación si ya no se usa.

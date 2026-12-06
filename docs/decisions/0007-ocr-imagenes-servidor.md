@@ -1,7 +1,7 @@
 # ADR 0007: OCR de imágenes en el servidor con Tesseract
 
 **Fecha:** 2026-11-26
-**Estado:** Aceptado (MVP)
+**Estado:** Aceptado (MVP) · punto 5 modificado el 2026-11-28 (#206)
 **Autora:** Isa · acordado con Majo (#165, #192)
 
 ---
@@ -32,15 +32,18 @@ Opciones valoradas:
    agente. Se valida la firma real (JPEG, PNG, WebP, HEIC); si no, 422.
 4. **Límites:** 8 s por imagen y 5000 caracteres.
 5. **Sin texto legible no es "seguro":** si el envío no trae texto propio y no
-   se pudo leer ningún adjunto (imagen sin texto, HEIC, PDF escaneado), el
-   veredicto es AMBER, plantilla `UNSURE_CALL_FAMILY`, confianza 0.3, sin
-   alerta al Tutor y sin llamar al agente.
+   se pudo leer ningún adjunto (imagen sin texto, HEIC, PDF escaneado), la API
+   responde **422 `UNREADABLE_CONTENT`** ("No hemos detectado texto en el
+   archivo...") y la app lo muestra con el botón para elegir otro. No se
+   guarda análisis, no hay alerta al Tutor y no se llama al agente. La
+   primera versión devolvía AMBER (`UNSURE_CALL_FAMILY`, confianza 0.3); se
+   cambió en #206 para dar un aviso claro en lugar de un ámbar sin explicación.
 6. El móvil no cambia: sigue enviando `type: image` sin `local_preprocessing`.
 
 ---
 
 ## Consecuencias
 
-- HEIC no se lee (Leptonica no lo soporta): sale AMBER "no pudimos leer".
+- HEIC no se lee (Leptonica no lo soporta): responde 422.
 - Los nombres de personas se tapan desde #193 (ADR 0009).
 - Los datos médicos no los cubre ningún NER: limitación documentada.
