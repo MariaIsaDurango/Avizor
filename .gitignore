@@ -27,6 +27,10 @@ htmlcov/
 ml/data/raw/*
 ml/data/processed/*
 !ml/data/**/.gitkeep
+!ml/data/raw/smishing_groq.csv
+!ml/data/raw/legit_links_groq.csv
+!ml/data/raw/smishing_no_link_groq.csv
+!ml/data/raw/smishing_real_test.csv
 ml/models/*
 !ml/models/.gitkeep
 *.pt
@@ -62,3 +66,7 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Modelo ONNX descargado para validación local
+/backend/models/
+/avizor-model.zip
