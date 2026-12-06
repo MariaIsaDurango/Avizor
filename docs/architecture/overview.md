@@ -109,11 +109,12 @@ Todos cuelgan de `/api/v1`. Documentación interactiva en `/api/v1/docs`.
   automáticamente desde la rama configurada. Guía: [railway.md](../deploy/railway.md).
 - **ChromaDB:** volumen persistente `/data/chroma_db` (122 avisos oficiales).
 - **APK:** GitHub Actions (`release.yml`) al crear una etiqueta `v*`.
-- **CI:** backend, mobile (lint y tipos), ML, RAG y validación del modelo ONNX en cada PR.
+- **CI:** backend, mobile (lint, tipos y tests unitarios), ML, RAG y validación del modelo ONNX en cada PR.
 
 ## Limitaciones conocidas del MVP
 
 - La protección automática solo existe en Android (restricciones de iOS).
 - La app no graba ni escucha llamadas: el vishing se evalúa solo por el número.
-- No hay pruebas automáticas de interfaz móvil (Detox/Maestro) ni de carga.
+- No hay pruebas automáticas de interfaz móvil (Detox/Maestro) ni de carga; hay tests
+  unitarios de los servicios móviles y pruebas manuales en Android.
 - El recall de fraude en email es 93,6 %, por debajo del objetivo del 95 %.
